@@ -1,0 +1,53 @@
+{
+  "kind": "tm:apm:sso:saml:samlstate",
+  "name": "my_idp_service",
+  "partition": "Common",
+  "fullPath": "/Common/my_idp_service",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/sso/saml/~Common~my_idp_service?ver=17.5.1.3",
+  "apmLogConfig": "/Common/default-log-setting",
+  "artifactResolutionServiceName": "/Common/my_artifacts",
+  "assertionValidity": 300,
+  "attributes": [
+    {
+      "tmName": "department",
+      "nameFormat": "basic",
+      "multiValues": [
+        "%{session.ad.last.attr.department}",
+        "%{session.ad.last.attr.division}"
+      ],
+      "encrypt": "true",
+      "encryptionType": "aes256"
+    },
+    {
+      "tmName": "mail",
+      "nameFormat": "uri",
+      "encrypt": "false"
+    }
+  ],
+  "authContextMethod": "urn:oasis:names:tc:SAML:2.0:ac:classes:Kerberos",
+  "description": "Corporate IdP service",
+  "encryptSubject": "true",
+  "encryptionTypeSubject": "aes192",
+  "entityId": "https://idp.example.com/idp",
+  "idpCertificate": "/Common/idp.crt",
+  "idpCertificateSessionVar": "%{session.custom.cert}",
+  "idpHost": "idp.example.com",
+  "idpScheme": "http",
+  "idpSignkey": "/Common/idp.key",
+  "idpSignkeySessionVar": "%{session.custom.key}",
+  "keyTransportAlgorithm": "rsa-v1.5",
+  "locationSpecific": "false",
+  "logLevel": "debug",
+  "nameQualifier": "corporate",
+  "samlProfiles": [
+    "web-browser-sso",
+    "ecp"
+  ],
+  "spConnectors": [
+    "/Common/my_sp_connector",
+    "/Common/other_sp_connector"
+  ],
+  "subjectType": "persistent",
+  "subjectValue": "%{session.logon.last.email}"
+}

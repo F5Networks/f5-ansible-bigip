@@ -1,0 +1,13 @@
+{
+  "kind": "tm:security:firewall:policy:policystate",
+  "name": "my_policy",
+  "partition": "Common",
+  "fullPath": "/Common/my_policy",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/security/firewall/policy/~Common~my_policy?ver=17.5.1.3",
+  "description": "My policy",
+  "rulesReference": {
+    "link": "https://localhost/mgmt/tm/security/firewall/policy/~Common~my_policy/rules?ver=17.5.1.3",
+    "isSubcollection": true
+  }
+}

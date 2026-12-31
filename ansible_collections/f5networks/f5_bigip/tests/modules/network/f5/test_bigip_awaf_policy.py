@@ -6,6 +6,7 @@
 from __future__ import (absolute_import, division, print_function)
 __metaclass__ = type
 
+import copy
 import json
 import os
 
@@ -13,7 +14,7 @@ from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.f5networks.f5_bigip.plugins.modules import bigip_awaf_policy
 from ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_awaf_policy import (
-    ModuleParameters, ApiParameters, ArgumentSpec, ModuleManager
+    ModuleParameters, ApiParameters, ArgumentSpec, Difference, ModuleManager
 )
 from ansible_collections.f5networks.f5_bigip.plugins.module_utils.common import F5ModuleError
 
@@ -1337,3 +1338,132 @@ class TestManager(unittest.TestCase):
         with self.assertRaises(F5ModuleError):
             mm.read_current_from_device()
         # Module raises error when policy not found
+
+
+def exported_with_template(fixture, template):
+    """Returns an export task result in which the policy reports the given template name."""
+    result = copy.deepcopy(load_fixture(fixture))
+    policy = json.loads(result['result']['file'])
+    policy['policy']['template'] = dict(name=template)
+    result['result']['file'] = json.dumps(policy)
+    return result
+
+
+class TestRepeatCalls(unittest.TestCase):
+    """Repeat calls with unchanged parameters must report no change."""
+
+    def setUp(self):
+        self.spec = ArgumentSpec()
+        self.p1 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_awaf_policy.send_teem')
+        self.m1 = self.p1.start()
+        self.m1.return_value = True
+        self.p2 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_awaf_policy.F5Client')
+        self.m2 = self.p2.start()
+        self.m2.return_value = MagicMock()
+        self.mock_module_helper = patch.multiple(AnsibleModule,
+                                                 exit_json=exit_json,
+                                                 fail_json=fail_json)
+        self.mock_module_helper.start()
+
+    def tearDown(self):
+        self.p1.stop()
+        self.p2.stop()
+        self.mock_module_helper.stop()
+
+    def _manager(self, args, lookup_fixture, export):
+        set_module_args(args)
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if,
+            required_one_of=self.spec.required_one_of,
+            mutually_exclusive=self.spec.mutually_exclusive
+        )
+        mm = ModuleManager(module=module)
+        mm.client.get = Mock(side_effect=[
+            dict(code=200, contents=load_fixture(lookup_fixture)),
+            dict(code=200, contents=export),
+        ])
+        mm.client.post = Mock(return_value=dict(code=201, contents=load_fixture('start_export_awaf_policy1.json')))
+        return mm
+
+    def _json_policy_args(self):
+        return dict(
+            name='foobar_awaf',
+            policy_in_json=load_fixture('awaf_big_policy.json'),
+            server_technologies=['Apache Tomcat'],
+            apply_policy=True,
+        )
+
+    def _template_policy_args(self):
+        return dict(
+            name='custom_awaf',
+            server_technologies=['AngularJS', 'Apache Struts', 'Apache Tomcat'],
+            template='POLICY_TEMPLATE_RAPID_DEPLOYMENT',
+            pb_learning_mode='manual',
+            apply_policy=True,
+        )
+
+    def test_json_policy_when_device_reports_blank_template(self, *args):
+        export = exported_with_template('export_awaf_policy2.json', 'POLICY_TEMPLATE_BLANK')
+        mm = self._manager(self._json_policy_args(), 'load_awaf_policy2.json', export)
+
+        results = mm.exec_module()
+
+        self.assertFalse(results['changed'])
+
+    def test_json_policy_template_is_not_compared_with_the_device(self, *args):
+        export = exported_with_template('export_awaf_policy2.json', 'POLICY_TEMPLATE_FUNDAMENTAL')
+        mm = self._manager(self._json_policy_args(), 'load_awaf_policy2.json', export)
+
+        results = mm.exec_module()
+
+        self.assertFalse(results['changed'])
+
+    def test_template_policy_when_device_reports_blank_template(self, *args):
+        export = exported_with_template('export_awaf_policy1.json', 'POLICY_TEMPLATE_BLANK')
+        mm = self._manager(self._template_policy_args(), 'load_awaf_policy1.json', export)
+
+        results = mm.exec_module()
+
+        self.assertFalse(results['changed'])
+
+    def test_template_policy_when_device_reports_the_template(self, *args):
+        mm = self._manager(
+            self._template_policy_args(), 'load_awaf_policy1.json', load_fixture('export_awaf_policy1.json')
+        )
+
+        results = mm.exec_module()
+
+        self.assertFalse(results['changed'])
+
+
+class TestTemplateDifference(unittest.TestCase):
+    @staticmethod
+    def _diff(want_template, have_template, in_json_template=None):
+        want = ModuleParameters(params=dict(name='foo', template=want_template))
+        have = ApiParameters(
+            params=dict(template=dict(name=have_template)) if have_template else dict(name='foo')
+        )
+        in_json = ApiParameters(params=dict(template=dict(name=in_json_template))) if in_json_template else None
+        return Difference(want, have, in_json).compare('template')
+
+    def test_same_template(self):
+        self.assertIsNone(self._diff('POLICY_TEMPLATE_RAPID_DEPLOYMENT', 'POLICY_TEMPLATE_RAPID_DEPLOYMENT'))
+
+    def test_different_template_reported_by_the_device(self):
+        self.assertEqual(
+            self._diff('POLICY_TEMPLATE_FUNDAMENTAL', 'POLICY_TEMPLATE_RAPID_DEPLOYMENT'),
+            'POLICY_TEMPLATE_FUNDAMENTAL'
+        )
+
+    def test_blank_template_reported_by_the_device_is_ignored(self):
+        self.assertIsNone(self._diff('POLICY_TEMPLATE_RAPID_DEPLOYMENT', 'POLICY_TEMPLATE_BLANK'))
+
+    def test_template_not_in_the_task_is_ignored(self):
+        self.assertIsNone(self._diff(None, 'POLICY_TEMPLATE_BLANK'))
+        self.assertIsNone(self._diff(None, 'POLICY_TEMPLATE_BLANK', 'POLICY_TEMPLATE_RAPID_DEPLOYMENT'))
+
+    def test_device_without_template(self):
+        self.assertEqual(self._diff('POLICY_TEMPLATE_RAPID_DEPLOYMENT', None), 'POLICY_TEMPLATE_RAPID_DEPLOYMENT')
+        self.assertIsNone(ApiParameters(params=dict(name='foo')).template)

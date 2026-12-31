@@ -1,0 +1,14 @@
+{
+  "kind": "tm:security:dos:profile:protocol-dns:protocol-dnsstate",
+  "name": "my_dos_profile",
+  "fullPath": "my_dos_profile",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/security/dos/profile/~Common~my_dos_profile/protocol-dns/my_dos_profile?ver=17.5.1.3",
+  "dnsQueryVector": [
+    {
+      "name": "aaaa",
+      "rateThreshold": 500,
+      "state": "mitigate"
+    }
+  ]
+}

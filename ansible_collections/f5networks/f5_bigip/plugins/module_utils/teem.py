@@ -20,7 +20,7 @@ from http.client import RemoteDisconnected
 from datetime import datetime
 
 from ansible.module_utils.urls import open_url
-from ansible.module_utils.six.moves.urllib.error import (
+from urllib.error import (
     HTTPError, URLError
 )
 

@@ -11,8 +11,8 @@ import os
 from unittest.mock import Mock, patch, call
 from unittest import TestCase
 
-from ansible.module_utils.six.moves.urllib.error import HTTPError
-from ansible.module_utils.six import StringIO
+from urllib.error import HTTPError
+from io import StringIO
 from ansible.playbook.play_context import PlayContext
 from ansible.plugins.loader import connection_loader
 
@@ -661,6 +661,39 @@ class TestBIGIQVersion(TestCase):
             None, method='GET', headers=BASE_HEADERS
         )
         assert version == '7.1.0'
+
+    def test_bigiq_version_fallback_to_sys_version_when_items_empty(self):
+        sys_version_response = {
+            'kind': 'tm:sys:version:versionstats',
+            'entries': {
+                'https://localhost/mgmt/tm/sys/version/0': {
+                    'nestedStats': {
+                        'entries': {
+                            'Version': {
+                                'description': '8.2.0'
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.connection.send.side_effect = [
+            connection_response({'items': []}),
+            connection_response(sys_version_response)
+        ]
+        version = bigiq_version(self.client)
+        self.assertEqual(self.connection.send.call_count, 2)
+        self.connection.send.assert_has_calls([
+            call(
+                '/mgmt/shared/resolver/device-groups/cm-shared-all-big-iqs/devices?$select=version',
+                None, method='GET', headers=BASE_HEADERS
+            ),
+            call(
+                '/mgmt/tm/sys/version',
+                None, method='GET', headers=BASE_HEADERS
+            )
+        ])
+        assert version == '8.2.0'
 
 
 class TestSsloVersion(TestCase):

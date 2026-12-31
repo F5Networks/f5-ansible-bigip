@@ -105,7 +105,7 @@ options:
       - Policy files exported from newer versions of BIG-IP cannot be imported into older
         versions of BIG-IP. The opposite, however, is true; you can import older into
         newer.
-      - The file format can be binary or XML.
+      - The file format can be binary (requires the .plc file extension), XML (.xml), or on BIG-IP v16.1.0 and later, JSON (.json).
     type: path
   force:
     description:

@@ -15,8 +15,8 @@ from unittest.mock import (
 from unittest import TestCase
 
 from ansible.errors import AnsibleConnectionFailure
-from ansible.module_utils.six.moves.urllib.error import HTTPError
-from ansible.module_utils.six import StringIO
+from urllib.error import HTTPError
+from io import StringIO
 from ansible.playbook.play_context import PlayContext
 from ansible.plugins.loader import connection_loader
 

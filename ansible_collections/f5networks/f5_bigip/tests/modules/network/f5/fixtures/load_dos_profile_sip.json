@@ -1,0 +1,13 @@
+{
+  "kind": "tm:security:dos:profile:protocol-sip:protocol-sipstate",
+  "name": "my_dos_profile",
+  "fullPath": "my_dos_profile",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/security/dos/profile/~Common~my_dos_profile/protocol-sip/my_dos_profile?ver=17.5.1.3",
+  "sipAttackVector": [
+    {
+      "name": "invite",
+      "state": "learn-only"
+    }
+  ]
+}

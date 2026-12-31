@@ -1,0 +1,21 @@
+{
+  "kind": "tm:apm:saml:auth-context-class-list:auth-context-class-liststate",
+  "name": "my_classes",
+  "partition": "Common",
+  "fullPath": "/Common/my_classes",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/saml/auth-context-class-list/~Common~my_classes?ver=17.5.1.3",
+  "classes": [
+    {
+      "name": "password",
+      "order": 1,
+      "value": "urn:oasis:names:tc:SAML:2.0:ac:classes:Password"
+    },
+    {
+      "name": "kerberos",
+      "order": 2,
+      "value": "urn:oasis:names:tc:SAML:2.0:ac:classes:Kerberos"
+    }
+  ],
+  "description": "Portal classes"
+}

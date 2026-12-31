@@ -456,3 +456,51 @@ class TestManager(unittest.TestCase):
 
         self.assertTrue(result.exception.args[0]['failed'])
         self.assertIn('This module has failed', result.exception.args[0]['msg'])
+
+    def _activation_manager(self):
+        set_module_args(dict(
+            regkey_pool='foo',
+            license_key='XXXX-XXXX-XXXX-XXXX-XXXX',
+            accept_eula=True
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+        mm = ModuleManager(module=module)
+        mm.client.post.return_value = {'code': 200}
+        return mm
+
+    @patch.object(bigiq_regkey_license.ModuleParameters, 'regkey_pool_uuid', 'uuid')
+    def test_create_activation_failed_status_error(self, *args):
+        mm = self._activation_manager()
+        mm.client.get.return_value = {
+            'code': 200,
+            'contents': {'status': 'ACTIVATION_FAILED_OFFERING', 'message': 'offering failed'}
+        }
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.create_on_device()
+
+        self.assertIn('offering failed', err.exception.args[0])
+
+    @patch.object(bigiq_regkey_license.ModuleParameters, 'regkey_pool_uuid', 'uuid')
+    def test_create_activation_failed_status_without_message_error(self, *args):
+        mm = self._activation_manager()
+        mm.client.get.return_value = {'code': 200, 'contents': {'status': 'ACTIVATION_FAILED'}}
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.create_on_device()
+
+        self.assertIn('ACTIVATION_FAILED', err.exception.args[0])
+
+    @patch.object(bigiq_regkey_license.ModuleParameters, 'regkey_pool_uuid', 'uuid')
+    def test_create_activation_timeout(self, *args):
+        mm = self._activation_manager()
+        mm.client.get.return_value = {'code': 200, 'contents': {'status': 'ACTIVATING_AUTOMATIC_OFFERINGS'}}
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.create_on_device()
+
+        self.assertIn('Timed out after 60 seconds', err.exception.args[0])
+        self.assertEqual(mm.client.get.call_count, bigiq_regkey_license.MAX_WAIT_ATTEMPTS)

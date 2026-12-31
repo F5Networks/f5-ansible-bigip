@@ -1,0 +1,9 @@
+{
+  "items": [
+    {
+      "name": "p_source1",
+      "fullPath": "/Common/p_source1",
+      "timeout": 1200
+    }
+  ]
+}

@@ -4,6 +4,55 @@ F5Networks F5\_BIGIP Collection Release Notes
 
 .. contents:: Topics
 
+v3.16.0
+=======
+
+Minor Changes
+-------------
+
+- Replaced the ``ansible.module_utils.six`` and ``ansible.module_utils._text`` imports with Python standard library and ``ansible.module_utils.common.text.converters`` equivalents for ansible-core 2.24 compatibility.
+- bigip_afm_address_list - new module to create, update and remove AFM firewall address lists, including addresses, address ranges and nested address lists
+- bigip_afm_policy - new module to create, update and remove AFM firewall policies and to manage the rules inside them
+- bigip_afm_port_list - new module to create, update and remove AFM firewall port lists, including ports, port ranges and nested port lists
+- bigip_afm_rule_list - new module to create, update and remove AFM firewall rule lists and to manage the rules inside them
+- bigip_apm_profile - new module to create, update and remove APM access profiles and to manage their common settings such as timeouts, cookies, logout URIs, single sign-on and log settings
+- bigip_device_info - added options for gathering information about SNAT pools and SNAT translations.
+- bigip_device_info - added support for external-data-groups.
+- bigip_device_info - added support for gathering AFM firewall policies, rule lists, address lists, and port lists
+- bigip_device_info - added support for gathering DNS, FTP, LDAP, SIP, SMTP, and UDP monitor information
+- bigip_device_info - added support for gathering DoS protection profiles.
+- bigip_device_info - added support for gathering LTM persistence profiles: persistence-cookie, persistence-hash, persistence-source-addr, persistence-ssl, and persistence-universal
+- bigip_device_info - added support for gathering NTP, DNS, and SNMP settings
+- bigip_device_info - added support for gathering network tunnel information
+- bigip_device_info - added support for gathering system global settings, HTTPD settings, and SSHD settings: global-settings, httpd-settings, and sshd-settings.
+- bigip_dos_profile - new module to create, update and remove DoS protection profiles, including their application, network, DNS and SIP DoS settings
+- bigip_saml_config - new module to create, update and remove the APM SAML objects: IdP connectors, SP services, SP connectors, IdP services, SAML resources, artifact resolution services, attribute consuming services, authentication context class lists, and IdP and SP automations, including selection criteria for the IdP connectors of an SP service, metadata import for IdP and SP connectors, and metadata export for SP and IdP services
+
+Bugfixes
+--------
+
+- bigip_awaf_policy - fixed repeat calls reporting a change when a policy was created from a template, because the device reports the template of an imported policy as POLICY_TEMPLATE_BLANK and the template inside policy_in_json was compared with it
+- bigip_awaf_policy - fixed the generated declaration containing a trailing comma, which made it invalid JSON when ``modifications`` was not defined.
+- bigip_device_info - client SSL profiles that use a cert-key-chain (such as EC certificates) now return certificate_file, key_file, and chain_file. Added cert_key_chain to the returned client_ssl_profiles facts. The client SSL profile facts query now expands subcollections so the cert-key-chain data is included in the device response.
+- bigiq httpapi plugin - fix token refresh failing with "send() got multiple values for argument 'data'" when the BIG-IQ auth token expires during a long-running task.
+- bigiq_device_discovery - read the BIG-IQ version from the device group so the minimum version check uses the BIG-IQ version, not the BIG-IP version.
+- bigiq_device_discovery - verify the device-trust task actually completed the device-trust key-pair exchange before proceeding, instead of trusting its top-level status alone. The device-trust task can report status FINISHED while errorMessage still carries a failure, currentStep never reached DONE, or the bigipClusterMgmtTaskReference/discoveryTaskReference sub-tasks it spawns to perform the actual key-pair exchange are still running or have failed.
+- bigiq_device_discovery - wait for the device trust and discovery tasks to finish before reporting the device as discovered.
+- bigiq_utility_license, bigiq_regkey_license - fail immediately with the reported message when the activation status is any ACTIVATION_FAILED* value, instead of only for ACTIVATION_FAILED.
+- bigiq_utility_license, bigiq_utility_license_assignment, bigiq_regkey_license, bigiq_regkey_license_assignment - stop waiting and fail with a timeout error when the license activation or removal does not complete, instead of polling indefinitely.
+- f5_bigip - BIG-IQ version detection falls back to the system version when the device group is empty, so modules and telemetry report the correct version.
+
+New Modules
+-----------
+
+- bigip_afm_address_list - Manage AFM firewall address lists on a BIG\-IP
+- bigip_afm_policy - Manage AFM firewall policies and their rules on a BIG\-IP
+- bigip_afm_port_list - Manage AFM firewall port lists on a BIG\-IP
+- bigip_afm_rule_list - Manage AFM firewall rule lists and their rules on a BIG\-IP
+- bigip_apm_profile - Manage APM access profiles on a BIG\-IP
+- bigip_dos_profile - Manage DoS protection profiles on a BIG\-IP
+- bigip_saml_config - Manage APM SAML objects on a BIG\-IP
+
 v3.15.0
 =======
 

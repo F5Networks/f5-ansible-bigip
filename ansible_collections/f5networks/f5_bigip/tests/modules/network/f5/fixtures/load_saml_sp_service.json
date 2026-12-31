@@ -1,0 +1,64 @@
+{
+  "kind": "tm:apm:aaa:saml:samlstate",
+  "name": "my_sp",
+  "partition": "Common",
+  "fullPath": "/Common/my_sp",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/aaa/saml/~Common~my_sp?ver=17.5.1.3",
+  "assertionConsumerBinding": "http-post",
+  "attributeConsumingServices": [
+    {
+      "name": "my_attributes",
+      "partition": "Common",
+      "attributeConsumingServiceIndex": 3,
+      "nameReference": {
+        "link": "https://localhost/mgmt/tm/apm/saml/attribute-consuming-service/~Common~my_attributes?ver=17.5.1.3"
+      }
+    }
+  ],
+  "authContextClassList": "/Common/my_classes",
+  "authContextComparisonMethod": "minimum",
+  "authContextMethods": [
+    "urn:oasis:names:tc:SAML:2.0:ac:classes:Kerberos",
+    "urn:oasis:names:tc:SAML:2.0:ac:classes:Password"
+  ],
+  "defaultAttributeConsumingService": "/Common/my_attributes",
+  "description": "Portal SP",
+  "entityId": "https://portal.example.com/sp",
+  "forceAuthn": "false",
+  "idpConnectors": [
+    {
+      "name": "my_idp",
+      "partition": "Common",
+      "idpMatchingSource": "%{session.server.landinguri}",
+      "idpMatchingValue": "/*corporate",
+      "nameReference": {
+        "link": "https://localhost/mgmt/tm/apm/aaa/saml-idp-connector/~Common~my_idp?ver=17.5.1.3"
+      }
+    },
+    {
+      "name": "partner_idp",
+      "partition": "Common",
+      "idpMatchingSource": "%{session.server.landinguri}",
+      "idpMatchingValue": "/*partner",
+      "nameReference": {
+        "link": "https://localhost/mgmt/tm/apm/aaa/saml-idp-connector/~Common~partner_idp?ver=17.5.1.3"
+      }
+    }
+  ],
+  "isAuthnRequestSigned": "false",
+  "locationSpecific": "false",
+  "nameIdPolicyAllowCreate": "true",
+  "nameIdPolicyFormat": "urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress",
+  "nameIdPolicySpNameQualifier": "portal",
+  "providerName": "Portal",
+  "relayState": "https://portal.example.com/",
+  "spCertificate": "/Common/sp.crt",
+  "spDecryptionCert": "/Common/sp.crt",
+  "spDecryptionKey": "/Common/sp.key",
+  "spHost": "portal.example.com",
+  "spScheme": "https",
+  "spSignkey": "/Common/sp.key",
+  "wantAssertionEncrypted": "true",
+  "wantAssertionSigned": "true"
+}

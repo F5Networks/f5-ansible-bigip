@@ -588,3 +588,69 @@ class TestManager(unittest.TestCase):
             'Failed to license the remote device.',
             err4.exception.args[0]
         )
+
+    @patch.object(bigiq_utility_license_assignment.ModuleParameters,
+                  'offering_id', Mock(return_value='offering_id'))
+    @patch.object(bigiq_utility_license_assignment.ModuleParameters,
+                  'member_id', Mock(return_value='member_id'))
+    @patch.object(bigiq_utility_license_assignment, 'MAX_WAIT_ATTEMPTS', 5)
+    @patch.object(bigiq_utility_license_assignment.time, 'sleep', Mock())
+    def test_wait_for_device_timeout(self, *args):
+        set_module_args(dict(
+            offering='asdf',
+            key='XXXX-XXXX-XXXX-XXXX-XXXX',
+            device='1.1.1.1',
+            device_username='admin',
+            device_password='secret',
+            managed='no',
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+
+        mm = ModuleManager(module=module)
+        mm.client.get.return_value = {'code': 200, 'contents': {'status': 'LICENSING'}}
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.wait_for_device_to_be_licensed()
+
+        self.assertIn('Timed out after 5 seconds', err.exception.args[0])
+        self.assertEqual(mm.client.get.call_count, 5)
+
+    @patch.object(bigiq_utility_license_assignment.ModuleParameters,
+                  'offering_id', Mock(return_value='offering_id'))
+    @patch.object(bigiq_utility_license_assignment.ModuleParameters,
+                  'member_id', Mock(return_value='member_id'))
+    @patch.object(bigiq_utility_license_assignment, 'MAX_WAIT_ATTEMPTS', 5)
+    @patch.object(bigiq_utility_license_assignment.time, 'sleep', Mock())
+    def test_wait_for_device_succeeds_on_last_attempt(self, *args):
+        set_module_args(dict(
+            offering='asdf',
+            key='XXXX-XXXX-XXXX-XXXX-XXXX',
+            device='1.1.1.1',
+            device_username='admin',
+            device_password='secret',
+            managed='no',
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+
+        mm = ModuleManager(module=module)
+        mm.client.get.side_effect = [
+            {'code': 200, 'contents': {'status': 'LICENSING'}},
+            {'code': 200, 'contents': {'status': 'LICENSING'}},
+            {'code': 200, 'contents': {'status': 'LICENSED'}},
+            {'code': 200, 'contents': {'status': 'LICENSED'}},
+            {'code': 200, 'contents': {'status': 'LICENSED'}},
+        ]
+
+        mm.wait_for_device_to_be_licensed()
+
+        self.assertEqual(mm.client.get.call_count, 5)

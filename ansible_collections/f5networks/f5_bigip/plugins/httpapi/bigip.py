@@ -58,7 +58,7 @@ from tempfile import NamedTemporaryFile
 
 from ansible.module_utils.basic import to_text
 from ansible.plugins.httpapi import HttpApiBase
-from ansible.module_utils.six.moves.urllib.error import HTTPError
+from urllib.error import HTTPError
 from ansible.errors import AnsibleConnectionFailure
 
 from ansible_collections.f5networks.f5_bigip.plugins.module_utils.constants import (

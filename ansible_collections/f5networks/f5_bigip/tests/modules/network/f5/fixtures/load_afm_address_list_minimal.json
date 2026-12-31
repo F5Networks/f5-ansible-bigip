@@ -1,0 +1,8 @@
+{
+  "kind": "tm:security:firewall:address-list:address-liststate",
+  "name": "empty_address_list",
+  "partition": "Common",
+  "fullPath": "/Common/empty_address_list",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/security/firewall/address-list/~Common~empty_address_list?ver=16.1.3.3"
+}

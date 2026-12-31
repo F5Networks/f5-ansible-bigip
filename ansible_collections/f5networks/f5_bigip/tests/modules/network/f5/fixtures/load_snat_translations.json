@@ -1,0 +1,24 @@
+{
+  "kind": "tm:ltm:snat-translation:snat-translationcollectionstate",
+  "selfLink": "https://localhost/mgmt/tm/ltm/snat-translation?ver=16.1.3.3",
+  "items": [
+    {
+      "kind": "tm:ltm:snat-translation:snat-translationstate",
+      "name": "10.10.10.10",
+      "partition": "Common",
+      "fullPath": "/Common/10.10.10.10",
+      "generation": 1,
+      "selfLink": "https://localhost/mgmt/tm/ltm/snat-translation/~Common~10.10.10.10?ver=16.1.3.3",
+      "address": "10.10.10.10",
+      "arp": "enabled",
+      "connectionLimit": 0,
+      "description": "My SNAT translation",
+      "enabled": true,
+      "inheritedTrafficGroup": "false",
+      "ipIdleTimeout": 50,
+      "tcpIdleTimeout": 20,
+      "trafficGroup": "/Common/traffic-group-1",
+      "udpIdleTimeout": 100
+    }
+  ]
+}

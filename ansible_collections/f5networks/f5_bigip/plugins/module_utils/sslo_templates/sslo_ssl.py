@@ -125,8 +125,8 @@ create_modify = """
                 "caBundle": "{{ params.server_ca_bundle }}",
                 "expiredCertificates": {% if params.block_expired == "drop" %}true{% else %}false{% endif %},
                 "untrustedCertificates": {% if params.block_untrusted == "drop" %}true{% else %}false{% endif %},
-                "ocsp": "{{ params.ocsp }}",
-                "crl": "{{ params.crl }}",
+                "ocsp": "{{ params.server_ocsp or '' }}",
+                "crl": "{{ params.server_crl or '' }}",
                 "enabledSSLProcessingOptions": {% if params.server_ssl_options is defined %}
                 {{ params.server_ssl_options | tojson }}{% else %}[]
                 {% endif %}{% if params.server_log_publisher is defined %},

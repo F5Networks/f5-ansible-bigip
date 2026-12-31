@@ -1,0 +1,12 @@
+{
+  "kind": "tm:security:firewall:rule-list:rule-liststate",
+  "name": "empty_rule_list",
+  "partition": "Common",
+  "fullPath": "/Common/empty_rule_list",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/security/firewall/rule-list/~Common~empty_rule_list?ver=17.5.1.3",
+  "rulesReference": {
+    "link": "https://localhost/mgmt/tm/security/firewall/rule-list/~Common~empty_rule_list/rules?ver=17.5.1.3",
+    "isSubcollection": true
+  }
+}

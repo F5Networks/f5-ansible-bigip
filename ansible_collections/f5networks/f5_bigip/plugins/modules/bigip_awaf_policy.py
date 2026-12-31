@@ -414,9 +414,6 @@ from ansible.module_utils.basic import (
     AnsibleModule, env_fallback
 )
 from ansible.module_utils.connection import Connection
-from ansible.module_utils.six import (
-    string_types, iteritems
-)
 import re
 from ..module_utils.client import (
     F5Client, send_teem
@@ -525,6 +522,8 @@ class ApiParameters(Parameters):
 
     @property
     def template(self):
+        if self._values['template'] is None:
+            return None
         return self._values['template'].get('name')
 
     @property
@@ -634,7 +633,7 @@ class ModuleParameters(Parameters):
     def policy_in_json(self):
         if self._values['policy_in_json'] is None:
             return None
-        if isinstance(self._values['policy_in_json'], string_types):
+        if isinstance(self._values['policy_in_json'], str):
             try:
                 template = json.loads(self._values['policy_in_json'] or 'null')
             except json.JSONDecodeError:
@@ -780,7 +779,7 @@ class Difference(object):
     def to_tuple(self, items):
         result = []
         for x in items:
-            tmp = [(str(k), str(v)) for k, v in iteritems(x)]
+            tmp = [(str(k), str(v)) for k, v in x.items()]
             result += tmp
         return result
 
@@ -797,6 +796,16 @@ class Difference(object):
             return None
         else:
             return want
+
+    @property
+    def template(self):
+        # Only a template named in the task is compared, never the one inside policy_in_json. The device reports
+        # POLICY_TEMPLATE_BLANK for a policy that was created by an import, which says nothing about the template
+        # that was asked for.
+        if self.want.template is None or self.have.template == 'POLICY_TEMPLATE_BLANK':
+            return None
+        if self.want.template != self.have.template:
+            return self.want.template
 
     @property
     def file_types(self):

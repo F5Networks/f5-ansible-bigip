@@ -1,0 +1,50 @@
+{
+  "kind": "tm:sys:snmp:snmpstate",
+  "selfLink": "https://localhost/mgmt/tm/sys/snmp?ver=16.1.3.3",
+  "description": "SNMP settings",
+  "sysContact": "admin@example.com",
+  "sysLocation": "DataCenter 1",
+  "allowedAddresses": [
+    "127.",
+    "10.0.0.0/8"
+  ],
+  "communitiesReference": {
+    "link": "https://localhost/mgmt/tm/sys/snmp/communities?ver=16.1.3.3",
+    "isSubcollection": true,
+    "items": [
+      {
+        "name": "public",
+        "communityName": "public",
+        "source": "default",
+        "access": "read-only"
+      }
+    ]
+  },
+  "trapsReference": {
+    "link": "https://localhost/mgmt/tm/sys/snmp/traps?ver=16.1.3.3",
+    "isSubcollection": true,
+    "items": [
+      {
+        "name": "trap1",
+        "community": "public",
+        "host": "10.1.1.1",
+        "port": 162
+      }
+    ]
+  },
+  "usersReference": {
+    "link": "https://localhost/mgmt/tm/sys/snmp/users?ver=16.1.3.3",
+    "isSubcollection": true,
+    "items": [
+      {
+        "name": "snmpuser",
+        "authProtocol": "sha",
+        "authPassword": "supersecretpassword",
+        "authPasswordEncrypted": "encryptedauthsecret",
+        "privacyProtocol": "aes",
+        "privacyPassword": "supersecretpassword",
+        "privacyPasswordEncrypted": "encryptedprivacysecret"
+      }
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "tm:ltm:snatpool:snatpoolcollectionstate",
+  "selfLink": "https://localhost/mgmt/tm/ltm/snatpool?ver=16.1.3.3",
+  "items": [
+    {
+      "kind": "tm:ltm:snatpool:snatpoolstate",
+      "name": "my_snat_pool",
+      "partition": "Common",
+      "fullPath": "/Common/my_snat_pool",
+      "generation": 1,
+      "selfLink": "https://localhost/mgmt/tm/ltm/snatpool/~Common~my_snat_pool?ver=16.1.3.3",
+      "description": "My SNAT pool",
+      "members": [
+        "/Common/10.10.10.10",
+        "/Common/20.20.20.20"
+      ]
+    }
+  ]
+}

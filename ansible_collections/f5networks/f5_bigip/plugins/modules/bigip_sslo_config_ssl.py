@@ -1003,7 +1003,7 @@ class ReportableChanges(Changes):
             result['key'] = self.client_key
         if self.client_chain:
             result['chain'] = self.client_chain
-        if self.alpn:
+        if self.alpn is not None:
             result['alpn'] = self.alpn
         if self.client_ca_cert:
             result['ca_cert'] = self.client_ca_cert
@@ -1321,9 +1321,9 @@ class ModuleManager(object):
             payload['block_expired'] = self.have.block_expired
         if self.changes.block_untrusted is None:
             payload['block_untrusted'] = self.have.block_untrusted
-        if self.changes.server_ocsp is None:
+        if self.changes.server_ocsp is None and self.have.server_ocsp:
             payload['server_ocsp'] = self.have.server_ocsp
-        if self.changes.server_crl is None:
+        if self.changes.server_crl is None and self.have.server_crl:
             payload['server_crl'] = self.have.server_crl
         if self.changes.server_log_publisher is None and self.have.server_log_publisher:
             payload['server_log_publisher'] = self.have.server_log_publisher
@@ -1341,7 +1341,7 @@ class ModuleManager(object):
         # generalSettings will use sni_server_name/sni_default (new value or preserved above)
         payload['existing_sni_server_name'] = self.have.sni_server_name or ''
         payload['existing_sni_default'] = self.have.sni_default or False
-        if self.changes.alpn is None and self.have.alpn:
+        if self.changes.alpn is None and self.have.alpn is not None:
             payload['alpn'] = self.have.alpn
         payload['proxy_type'] = self.want.proxy_type
         return payload

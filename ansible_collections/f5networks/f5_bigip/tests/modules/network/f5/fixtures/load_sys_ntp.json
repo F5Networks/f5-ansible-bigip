@@ -1,0 +1,10 @@
+{
+  "kind": "tm:sys:ntp:ntpstate",
+  "selfLink": "https://localhost/mgmt/tm/sys/ntp?ver=16.1.3.3",
+  "description": "NTP servers",
+  "servers": [
+    "0.pool.ntp.org",
+    "1.pool.ntp.org"
+  ],
+  "timezone": "America/Los_Angeles"
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "tm:sys:dns:dnsstate",
+  "selfLink": "https://localhost/mgmt/tm/sys/dns?ver=16.1.3.3",
+  "description": "DNS servers",
+  "nameServers": [
+    "8.8.8.8",
+    "8.8.4.4"
+  ],
+  "search": [
+    "example.com",
+    "corp.example.com"
+  ],
+  "numberOfDots": 1
+}

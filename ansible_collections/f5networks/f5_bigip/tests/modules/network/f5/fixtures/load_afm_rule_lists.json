@@ -1,0 +1,26 @@
+{
+  "kind": "tm:security:firewall:rule-list:rule-listcollectionstate",
+  "selfLink": "https://localhost/mgmt/tm/security/firewall/rule-list?ver=16.1.3.3",
+  "items": [
+    {
+      "kind": "tm:security:firewall:rule-list:rule-liststate",
+      "name": "my_rule_list",
+      "partition": "Common",
+      "fullPath": "/Common/my_rule_list",
+      "generation": 1,
+      "selfLink": "https://localhost/mgmt/tm/security/firewall/rule-list/~Common~my_rule_list?ver=16.1.3.3",
+      "description": "My rule list",
+      "rulesReference": {
+        "link": "https://localhost/mgmt/tm/security/firewall/rule-list/~Common~my_rule_list/rules?ver=16.1.3.3",
+        "isSubcollection": true,
+        "items": [
+          {
+            "name": "rule1",
+            "action": "accept",
+            "ipProtocol": "tcp"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "items": [
+    {
+      "name": "p_cookie1",
+      "fullPath": "/Common/p_cookie1",
+      "timeout": 3600,
+      "cookieName": "BIGIPCOOKIE"
+    }
+  ]
+}

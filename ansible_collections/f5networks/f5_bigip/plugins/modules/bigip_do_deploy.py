@@ -134,7 +134,6 @@ from ansible.module_utils.basic import AnsibleModule
 from ansible.module_utils.connection import (
     Connection, ConnectionError
 )
-from ansible.module_utils.six import string_types
 
 from ..module_utils.client import (
     F5Client, send_teem
@@ -167,7 +166,7 @@ class ModuleParameters(Parameters):
     def content(self):
         if self._values['content'] is None:
             return None
-        if isinstance(self._values['content'], string_types):
+        if isinstance(self._values['content'], str):
             return json.loads(self._values['content'] or 'null')
         else:
             return self._values['content']

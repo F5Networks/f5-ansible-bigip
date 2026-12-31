@@ -1,0 +1,33 @@
+{
+  "kind": "tm:apm:aaa:saml-idp-connector:saml-idp-connectorstate",
+  "name": "my_idp",
+  "partition": "Common",
+  "fullPath": "/Common/my_idp",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/aaa/saml-idp-connector/~Common~my_idp?ver=17.5.1.3",
+  "artifactResolutionServiceAddr": "192.0.2.10",
+  "artifactResolutionServicePort": 8443,
+  "artifactResolutionServiceUrl": "https://idp.example.com:8443/saml/resolve",
+  "basicAuthUsername": "resolver",
+  "description": "Corporate IdP",
+  "entityId": "https://idp.example.com/saml",
+  "identityLocation": "attribute",
+  "identityLocationAttribute": "uid",
+  "idpCertificate": "/Common/idp_signing.crt",
+  "idpCertificateReference": {
+    "link": "https://localhost/mgmt/sys/file/ssl-cert/~Common~idp_signing.crt?ver=17.5.1.3"
+  },
+  "locationSpecific": "false",
+  "nameQualifier": "corporate",
+  "secondaryIdpCertificate": "/Common/idp_signing_new.crt",
+  "serversslProfileName": "/Common/serverssl",
+  "signArtifactResolutionRq": "true",
+  "signatureType": "rsa-sha384",
+  "singleLogoutBinding": "http-post",
+  "singleLogoutResponseUri": "https://idp.example.com/saml/slo-response",
+  "singleLogoutUri": "https://idp.example.com/saml/slo",
+  "ssoBinding": "http-redirect",
+  "ssoUri": "https://idp.example.com/saml/sso",
+  "wantAuthnRequestSigned": "true",
+  "wantDetachedSignature": "true"
+}

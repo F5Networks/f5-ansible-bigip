@@ -113,8 +113,15 @@ def bigiq_version(client):
     response = client.get(uri + query)
     if response['code'] in [200, 201]:
         if 'items' in response['contents']:
-            version = response['contents']['items'][0]['version']
-            return version
+            if response['contents']['items']:
+                return response['contents']['items'][0]['version']
+            # Newer BIG-IQ releases leave this device group empty; fall back to the system version.
+            response = client.get('/mgmt/tm/sys/version')
+            if response['code'] in [200, 201]:
+                for entry in response['contents'].get('entries', {}).values():
+                    fields = entry.get('nestedStats', {}).get('entries', {})
+                    if 'Version' in fields:
+                        return fields['Version']['description']
         raise F5ModuleError(
             'Failed to retrieve BIG-IQ version information.'
         )

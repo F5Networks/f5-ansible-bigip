@@ -1,0 +1,39 @@
+{
+  "kind": "tm:apm:sso:saml-sp-connector:saml-sp-connectorstate",
+  "name": "my_sp_connector",
+  "partition": "Common",
+  "fullPath": "/Common/my_sp_connector",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/sso/saml-sp-connector/~Common~my_sp_connector?ver=17.5.1.3",
+  "assertionConsumerServices": [
+    {
+      "binding": "http-post",
+      "index": 0,
+      "isDefault": "true",
+      "uri": "https://partner.example.com/acs"
+    },
+    {
+      "binding": "http-artifact",
+      "index": 1,
+      "isDefault": "false",
+      "uri": "https://partner.example.com/acs-artifact"
+    }
+  ],
+  "description": "Partner SP",
+  "encryptionType": "aes256",
+  "entityId": "https://partner.example.com/sp",
+  "isAuthnRequestSigned": "false",
+  "locationSpecific": "false",
+  "relayState": "https://partner.example.com/",
+  "signatureType": "rsa-sha512",
+  "singleLogoutResponseUri": "https://partner.example.com/slo-response",
+  "singleLogoutUri": "https://partner.example.com/slo",
+  "spCertificate": "/Common/partner.crt",
+  "spEncryptionCertificate": "/Common/partner_enc.crt",
+  "spLocation": "internal-multi-domain",
+  "multiDomainLocation": "https://application.example.com",
+  "spNameQualifier": "partner",
+  "wantAssertionEncrypted": "true",
+  "wantAssertionSigned": "true",
+  "wantResponseSigned": "true"
+}
