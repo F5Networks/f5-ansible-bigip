@@ -1,0 +1,10 @@
+{
+  "kind": "tm:security:dos:profile:profilestate",
+  "name": "empty_dos_profile",
+  "partition": "Common",
+  "fullPath": "/Common/empty_dos_profile",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/security/dos/profile/~Common~empty_dos_profile?ver=17.5.1.3",
+  "appService": "none",
+  "defaultsFrom": "none"
+}

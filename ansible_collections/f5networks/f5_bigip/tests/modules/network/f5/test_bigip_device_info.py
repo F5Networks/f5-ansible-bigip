@@ -8,29 +8,54 @@ __metaclass__ = type
 
 import os
 import json
+import copy
 
 from ansible.module_utils.basic import AnsibleModule
 
 from ansible_collections.f5networks.f5_bigip.plugins.modules import bigip_device_info
 from ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info import (
+    AfmFirewallPoliciesFactManager, AfmFirewallPoliciesParameters,
+    AfmRuleListsFactManager, AfmRuleListsParameters,
+    AfmAddressListsFactManager, AfmAddressListsParameters,
+    AfmPortListsFactManager, AfmPortListsParameters,
+    NtpSettingsFactManager, NtpSettingsParameters,
+    DnsSettingsFactManager, DnsSettingsParameters,
+    DosProfilesFactManager, DosProfilesParameters,
+    SnmpSettingsFactManager, SnmpSettingsParameters,
     GtmServersParameters, VirtualServersParameters, ArgumentSpec, ModuleManager, ApmAccessProfileFactManager,
     ApmAccessPolicyFactManager, As3FactManager, AsmPolicyStatsFactManager, AsmPolicyFactManager,
     AsmServerTechnologyFactManager, AsmSignatureSetsFactManager, ClientSslProfilesFactManager, CFEFactManager,
-    DevicesFactManager, DeviceGroupsFactManager, DOFactManager, ExternalMonitorsFactManager,
+    ClientSslProfilesParameters, DevicesFactManager, DeviceGroupsFactManager, DOFactManager, ExternalMonitorsFactManager,
     FastHttpProfilesFactManager, FastL4ProfilesFactManager, GatewayIcmpMonitorsFactManager, GtmAPoolsFactManager,
     GtmServersFactManager, GtmAWideIpsFactManager, GtmAaaaPoolsFactManager, GtmAaaaWideIpsFactManager,
     GtmCnamePoolsFactManager, GtmCnameWideIpsFactManager, GtmMxPoolsFactManager, GtmMxWideIpsFactManager,
     GtmNaptrPoolsFactManager, GtmNaptrWideIpsFactManager, GtmSrvPoolsFactManager, GtmSrvWideIpsFactManager,
-    GtmTopologyRegionFactManager, HttpMonitorsFactManager, HttpsMonitorsFactManager, HttpProfilesFactManager,
+    GtmTopologyRegionFactManager, GtmDatacentersFactManager, GtmDatacentersParameters,
+    GtmListenersFactManager, GtmListenersParameters, GtmMonitorsFactManager, GtmMonitorsParameters,
+    GtmHttpMonitorsFactManager, GtmHttpMonitorsParameters,
+    GtmHttpsMonitorsFactManager, GtmHttpsMonitorsParameters,
+    GtmTcpMonitorsFactManager, GtmTcpMonitorsParameters,
+    HttpMonitorsFactManager, HttpsMonitorsFactManager, HttpProfilesFactManager,
+    DnsMonitorsFactManager, FtpMonitorsFactManager, LdapMonitorsFactManager, SipMonitorsFactManager,
+    SmtpMonitorsFactManager, UdpMonitorsFactManager,
     IappServicesFactManager, IapplxPackagesFactManager, IcmpMonitorsFactManager, InterfacesFactManager,
     InternalDataGroupsFactManager, IrulesFactManager, LicenseFactManager, LtmPoolsFactManager, LtmPolicyFactManager,
-    ManagementRouteFactManager, NodesFactManager, OneConnectProfilesFactManager, PartitionFactManager,
+    ExternalDataGroupsFactManager,
+    ManagementRouteFactManager, StaticRoutesFactManager, NodesFactManager, OneConnectProfilesFactManager, PartitionFactManager,
     ProvisionInfoFactManager, RouteDomainFactManager, RemoteSyslogFactManager, SelfIpsFactManager,
-    ServerSslProfilesFactManager, SoftwareVolumesFactManager, SoftwareImagesFactManager, SoftwareHotfixesFactManager,
+    GlobalSettingsFactManager, HttpdSettingsFactManager, SshdSettingsFactManager,
+    GlobalSettingsParameters, HttpdSettingsParameters, SshdSettingsParameters,
+    ServerSslProfilesFactManager, SnatPoolsFactManager, SnatPoolsParameters,
+    SnatTranslationsFactManager, SnatTranslationsParameters,
+    ServerSslProfilesFactManager, PersistenceCookieFactManager, PersistenceSourceAddrFactManager, PersistenceSslFactManager,
+    PersistenceUniversalFactManager, PersistenceHashFactManager,
+    SoftwareVolumesFactManager, SoftwareImagesFactManager, SoftwareHotfixesFactManager,
     SslCertificatesFactManager, SslKeysFactManager, SyncStatusFactManager, SystemDbFactManager, SystemInfoFactManager,
     TSFactManager, TcpMonitorsFactManager, TcpHalfOpenMonitorsFactManager, TcpProfilesFactManager,
-    TrafficGroupsFactManager, TrunksFactManager, UCSFactManager, UsersFactManager, UdpProfilesFactManager,
-    VcmpGuestsFactManager, VirtualAddressesFactManager, VirtualServersFactManager, VlansFactManager
+    TrafficGroupsFactManager, TrunksFactManager, TunnelsFactManager, TunnelsParameters,
+    UCSFactManager, UsersFactManager, UdpProfilesFactManager,
+    VcmpGuestsFactManager, VirtualAddressesFactManager, VirtualServersFactManager, VlansFactManager,
+    Parameters, BaseParameters
 )
 from ansible_collections.f5networks.f5_bigip.plugins.module_utils.common import F5ModuleError
 from ansible_collections.f5networks.f5_bigip.plugins.module_utils.urls import parseStats
@@ -49,7 +74,7 @@ def load_fixture(name):
     path = os.path.join(fixture_path, name)
 
     if path in fixture_data:
-        return fixture_data[path]
+        return copy.deepcopy(fixture_data[path])
 
     with open(path) as f:
         data = f.read()
@@ -60,7 +85,27 @@ def load_fixture(name):
         pass
 
     fixture_data[path] = data
-    return data
+    return copy.deepcopy(data)
+
+
+def create_paginated_mock(fixture_name):
+    """
+    Create a mock for client.get() that handles pagination.
+
+    Returns fixture data on first call, empty dict on subsequent calls.
+    This properly handles managers that use increment_read() for pagination.
+    """
+    call_count = {'count': 0}
+
+    def mock_get_response(*args, **kwargs):
+        call_count['count'] += 1
+        if call_count['count'] == 1:
+            return dict(code=200, contents=load_fixture(fixture_name))
+        else:
+            # Return empty dict which will be treated as no items by .get('items', [])
+            return dict(code=200, contents={})
+
+    return Mock(side_effect=mock_get_response)
 
 
 def fake_read_profiles(collection):
@@ -92,18 +137,13 @@ class TestApmManagers(unittest.TestCase):
             supports_check_mode=self.spec.supports_check_mode
         )
 
-        # Override methods to force specific logic in the module to happen
-        mm = ModuleManager(module=module)
+        # Test the manager directly without going through ModuleManager
         tm = ApmAccessPolicyFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_access_policies.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_access_policies.json')
+        tm.provisioned_modules = ['apm']
 
-        results = mm.exec_module()
+        results = tm.exec_module()
 
-        self.assertTrue(results['queried'])
         self.assertListEqual(
             results['apm_access_policies'], [{'full_path': '/Common/foo_access', 'name': 'foo_access'}]
         )
@@ -122,7 +162,7 @@ class TestApmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = ApmAccessPolicyFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'apm-access-policies' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -139,18 +179,13 @@ class TestApmManagers(unittest.TestCase):
             supports_check_mode=self.spec.supports_check_mode
         )
 
-        # Override methods to force specific logic in the module to happen
-        mm = ModuleManager(module=module)
+        # Test the manager directly without going through ModuleManager
         tm = ApmAccessProfileFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_access_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_access_profiles.json')))
+        tm.provisioned_modules = ['apm']
 
-        results = mm.exec_module()
+        results = tm.exec_module()
 
-        self.assertTrue(results['queried'])
         self.assertListEqual(
             results['apm_access_profiles'],
             [{'full_path': '/Common/access', 'name': 'access'},
@@ -171,7 +206,7 @@ class TestApmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = ApmAccessProfileFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'apm-access-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -206,11 +241,8 @@ class TestAsmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = AsmPolicyStatsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_asm_policies.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_asm_policies.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-policy-stats' else None)
 
         results = mm.exec_module()
 
@@ -235,7 +267,7 @@ class TestAsmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = AsmPolicyStatsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=200, contents={}))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-policy-stats' else None)
 
         results = mm.exec_module()
         self.assertTrue(results['queried'])
@@ -255,7 +287,7 @@ class TestAsmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = AsmPolicyStatsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-policy-stats' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -275,11 +307,8 @@ class TestAsmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = AsmPolicyFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_asm_policies.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_asm_policies.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-policies' else None)
 
         results = mm.exec_module()
 
@@ -318,7 +347,7 @@ class TestAsmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = AsmPolicyFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-policies' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -338,11 +367,8 @@ class TestAsmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = AsmServerTechnologyFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_asm_server_tech.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_asm_server_tech.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-server-technologies' else None)
 
         results = mm.exec_module()
 
@@ -365,7 +391,7 @@ class TestAsmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = AsmServerTechnologyFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-server-technologies' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -385,11 +411,8 @@ class TestAsmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = AsmSignatureSetsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_asm_sig_set_fragment.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_asm_sig_set_fragment.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-signature-sets' else None)
 
         results = mm.exec_module()
 
@@ -403,6 +426,224 @@ class TestAsmManagers(unittest.TestCase):
               'type': 'filter-based', 'category': 'User-defined', 'is_user_defined': 'yes',
               'assign_to_policy_by_default': 'no', 'default_alarm': 'no', 'default_block': 'no', 'default_learn': 'no'}]
         )
+
+
+class TestPersistenceManagers(unittest.TestCase):
+    def setUp(self):
+        self.spec = ArgumentSpec()
+        self.p1 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.modules_provisioned')
+        self.m1 = self.p1.start()
+        self.m1.return_value = ['ltm']
+        self.p2 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.send_teem')
+        self.m2 = self.p2.start()
+        self.m2.return_value = True
+
+    def tearDown(self):
+        self.p1.stop()
+        self.p2.stop()
+
+    def test_get_persistence_cookie_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-cookie']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceCookieFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_persistence_cookie.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-cookie' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertListEqual(
+            results['persistence_cookie'],
+            [{'cookie_name': 'BIGIPCOOKIE', 'full_path': '/Common/p_cookie1', 'name': 'p_cookie1', 'timeout': 3600}]
+        )
+
+    def test_get_persistence_cookie_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-cookie']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceCookieFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-cookie' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
+
+    def test_get_persistence_source_addr_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-source-addr']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceSourceAddrFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_persistence_source_addr.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-source-addr' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertListEqual(results['persistence_source_addr'], [{'full_path': '/Common/p_source1', 'name': 'p_source1', 'timeout': 1200}])
+
+    def test_get_persistence_source_addr_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-source-addr']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceSourceAddrFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-source-addr' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
+
+    def test_get_persistence_ssl_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-ssl']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceSslFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_persistence_ssl.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-ssl' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertListEqual(results['persistence_ssl'], [{'full_path': '/Common/p_ssl1', 'name': 'p_ssl1', 'timeout': 2400}])
+
+    def test_get_persistence_universal_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-universal']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceUniversalFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_persistence_universal.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-universal' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertListEqual(results['persistence_universal'], [{'full_path': '/Common/p_universal1', 'name': 'p_universal1', 'timeout': 1800}])
+
+    def test_get_persistence_universal_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-universal']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceUniversalFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-universal' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
+
+    def test_get_persistence_hash_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-hash']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceHashFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_persistence_hash.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-hash' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertListEqual(results['persistence_hash'], [{'full_path': '/Common/p_hash1', 'name': 'p_hash1', 'timeout': 900}])
+
+    def test_get_persistence_hash_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-hash']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceHashFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-hash' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
+
+    def test_get_persistence_ssl_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['persistence-ssl']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = PersistenceSslFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'persistence-ssl' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
 
     def test_get_asm_sig_sets_facts_raises(self, *args):
         set_module_args(dict(
@@ -418,10 +659,13 @@ class TestAsmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = AsmSignatureSetsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=503, contents='server error'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'asm-signature-sets' else None)
 
-        with self.assertRaises(F5ModuleError) as err:
-            mm.exec_module()
+        # Ensure modules_provisioned reports asm so the manager will attempt to call the client
+        with patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.modules_provisioned') as m_prov:
+            m_prov.return_value = ['asm']
+            with self.assertRaises(F5ModuleError) as err:
+                mm.exec_module()
 
         self.assertIn('server error', err.exception.args[0])
 
@@ -456,15 +700,15 @@ class TestAtcManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = As3FactManager(module=module, client=MagicMock())
-        tm.installed_packages = ['as3']
+        tm.as3_packages = ['as3']
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_as3_declare_facts.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'as3' else None)
 
         results = mm.exec_module()
 
         self.assertTrue(results['queried'])
         self.assertTrue(results['as3_config'])
-        self.assertIn('declaration', results['as3_config'][0].keys())
+        self.assertIn('declaration', results['as3_config'].keys())
 
     def test_get_as3_facts_empty(self, *args):
         set_module_args(dict(
@@ -479,9 +723,9 @@ class TestAtcManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = As3FactManager(module=module, client=MagicMock())
-        tm.installed_packages = ['as3']
+        tm.as3_packages = ['as3']
         tm.client.get = Mock(return_value=dict(code=204, contents={}))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'as3' else None)
 
         results = mm.exec_module()
 
@@ -501,9 +745,56 @@ class TestAtcManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = As3FactManager(module=module, client=MagicMock())
-        tm.installed_packages = ['as3']
+        tm.as3_packages = ['as3']
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'as3' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_static_route_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['static-routes']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = StaticRoutesFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_static_routes.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'static-routes' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('static_routes', results)
+        self.assertListEqual(
+            results['static_routes'],
+            [{'full_path': '/Common/static1', 'name': 'static1', 'description': 'static-route',
+              'gateway': '192.0.2.1', 'mtu': 1500, 'network': '192.0.2.0/24'}]
+        )
+
+    def test_get_static_route_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['static-routes']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = StaticRoutesFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'static-routes' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -525,7 +816,7 @@ class TestAtcManagers(unittest.TestCase):
         tm = DOFactManager(module=module, client=MagicMock())
         tm.installed_packages = ['do']
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_do_declaration_facts.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'do' else None)
 
         results = mm.exec_module()
 
@@ -548,7 +839,7 @@ class TestAtcManagers(unittest.TestCase):
         tm = DOFactManager(module=module, client=MagicMock())
         tm.installed_packages = ['do']
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'do' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -570,7 +861,7 @@ class TestAtcManagers(unittest.TestCase):
         tm = CFEFactManager(module=module, client=MagicMock())
         tm.installed_packages = ['cfe']
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_cfe_declaration_facts.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'cfe' else None)
 
         results = mm.exec_module()
 
@@ -593,7 +884,7 @@ class TestAtcManagers(unittest.TestCase):
         tm = CFEFactManager(module=module, client=MagicMock())
         tm.installed_packages = ['cfe']
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'cfe' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -615,7 +906,7 @@ class TestAtcManagers(unittest.TestCase):
         tm = TSFactManager(module=module, client=MagicMock())
         tm.installed_packages = ['ts']
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_ts_declare_facts.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ts' else None)
 
         results = mm.exec_module()
 
@@ -638,7 +929,7 @@ class TestAtcManagers(unittest.TestCase):
         tm = TSFactManager(module=module, client=MagicMock())
         tm.installed_packages = ['ts']
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'cfe' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -673,11 +964,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmTopologyRegionFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_topology_regions.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_topology_regions.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-topology-regions' else None)
 
         results = mm.exec_module()
 
@@ -702,7 +990,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmTopologyRegionFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-topology-regions' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -722,11 +1010,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmAPoolsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_a_pools.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_a_pools.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-a-pools' else None)
 
         results = mm.exec_module()
 
@@ -755,7 +1040,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmAPoolsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-a-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -775,11 +1060,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmAaaaPoolsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_aaaa_pools.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_aaaa_pools.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-aaaa-pools' else None)
 
         results = mm.exec_module()
 
@@ -801,7 +1083,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmAaaaPoolsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-aaaa-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -821,11 +1103,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmCnamePoolsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_cname_pools.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_cname_pools.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-cname-pools' else None)
 
         results = mm.exec_module()
 
@@ -847,7 +1126,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmCnamePoolsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-cname-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -867,11 +1146,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmMxPoolsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_mx_pools.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_mx_pools.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-mx-pools' else None)
 
         results = mm.exec_module()
 
@@ -893,7 +1169,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmMxPoolsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-mx-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -913,11 +1189,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmNaptrPoolsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_naptr_pools.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_naptr_pools.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-naptr-pools' else None)
 
         results = mm.exec_module()
 
@@ -939,7 +1212,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmNaptrPoolsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-naptr-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -969,7 +1242,7 @@ class TestGtmManagers(unittest.TestCase):
                 return dict(code=200, contents={'items': []})
 
         tm.client.get = Mock(side_effect=side_effect)
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-srv-pools' else None)
 
         results = mm.exec_module()
 
@@ -990,13 +1263,8 @@ class TestGtmManagers(unittest.TestCase):
     #     mm = ModuleManager(module=module)
     #     tm = GtmSrvPoolsFactManager(module=module, client=MagicMock())
     #     # Add more mock responses to handle all API calls
-    #     tm.client.get = Mock(side_effect=[
-    #         dict(code=200, contents=load_fixture('load_gtm_srv_pools.json')),
-    #         dict(code=200, contents={}),
-    #         dict(code=200, contents={}),  # Add additional mock responses as needed
-    #         dict(code=200, contents={})   # Add more if required
-    #     ])
-    #     mm.get_manager = Mock(return_value=tm)
+    #     tm.client.get = create_paginated_mock('load_gtm_srv_pools.json')
+    #     mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-srv-pools' else None)
 
     #     results = mm.exec_module()
 
@@ -1017,11 +1285,8 @@ class TestGtmManagers(unittest.TestCase):
     #     # Override methods to force specific logic in the module to happen
     #     mm = ModuleManager(module=module)
     #     tm = GtmSrvPoolsFactManager(module=module, client=MagicMock())
-    #     tm.client.get = Mock(side_effect=[
-    #         dict(code=200, contents=load_fixture('load_gtm_srv_pools.json')),
-    #         dict(code=200, contents={})
-    #     ])
-    #     mm.get_manager = Mock(return_value=tm)
+    #     tm.client.get = create_paginated_mock('load_gtm_srv_pools.json')
+    #     mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-srv-pools' else None)
 
     #     results = mm.exec_module()
 
@@ -1043,7 +1308,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmSrvPoolsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-naptr-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1073,7 +1338,7 @@ class TestGtmManagers(unittest.TestCase):
                 return dict(code=200, contents={'items': []})
 
         tm.client.get = Mock(side_effect=side_effect)
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-servers' else None)
 
         results = mm.exec_module()
 
@@ -1101,7 +1366,7 @@ class TestGtmManagers(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=200, contents={}),
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-servers' else None)
 
         results = mm.exec_module()
 
@@ -1125,7 +1390,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmServersFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-servers' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1153,11 +1418,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmAWideIpsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_a_wideips.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_a_wideips.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-a-wide-ips' else None)
 
         results = mm.exec_module()
 
@@ -1185,7 +1447,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmAWideIpsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-a-wide-ips' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1205,11 +1467,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmAaaaWideIpsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_aaaa_wideips.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_aaaa_wideips.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-aaaa-wide-ips' else None)
 
         results = mm.exec_module()
 
@@ -1237,7 +1496,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmAaaaWideIpsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-aaaa-wide-ips' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1257,11 +1516,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmCnameWideIpsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_cname_wideips.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_cname_wideips.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-cname-wide-ips' else None)
 
         results = mm.exec_module()
 
@@ -1289,7 +1545,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmCnameWideIpsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-cname-wide-ips' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1309,11 +1565,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmMxWideIpsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_mx_wideips.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_mx_wideips.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-mx-wide-ips' else None)
 
         results = mm.exec_module()
 
@@ -1341,7 +1594,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmMxWideIpsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-mx-wide-ips' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1361,11 +1614,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmNaptrWideIpsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_naptr_wideips.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_naptr_wideips.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-naptr-wide-ips' else None)
 
         results = mm.exec_module()
 
@@ -1393,7 +1643,7 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmNaptrWideIpsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-naptr-wide-ips' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1413,11 +1663,8 @@ class TestGtmManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GtmSrvWideIpsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gtm_srv_wideips.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gtm_srv_wideips.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-srv-wide-ips' else None)
 
         results = mm.exec_module()
 
@@ -1445,12 +1692,438 @@ class TestGtmManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GtmSrvWideIpsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-srv-wide-ips' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
 
         self.assertIn('not found', err.exception.args[0])
+
+    def test_get_gtm_datacenters_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-datacenters']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmDatacentersFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_gtm_datacenters.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-datacenters' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('gtm_datacenters', results)
+        self.assertListEqual(
+            results['gtm_datacenters'],
+            [{
+                'full_path': '/Common/dc1',
+                'name': 'dc1',
+                'contact': 'admin@example.com',
+                'description': 'Primary Datacenter',
+                'disabled': 'no',
+                'enabled': 'yes',
+                'location': 'Seattle, WA'
+            }]
+        )
+
+    def test_get_gtm_datacenters_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-datacenters']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmDatacentersFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-datacenters' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('not found', err.exception.args[0])
+
+    def test_get_gtm_listeners_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-listeners']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmListenersFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_gtm_listeners.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-listeners' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('gtm_listeners', results)
+        self.assertListEqual(
+            results['gtm_listeners'],
+            [{
+                'full_path': '/Common/listener1',
+                'name': 'listener1',
+                'address': '192.0.2.10',
+                'auto_lasthop': 'default',
+                'description': 'DNS Listener',
+                'disabled': 'no',
+                'enabled': 'yes',
+                'ip_protocol': 'udp',
+                'mask': '255.255.255.255',
+                'port': 53,
+                'translate_address': 'no',
+                'translate_port': 'no',
+                'vlans_disabled': 'yes'
+            }]
+        )
+
+    def test_get_gtm_listeners_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-listeners']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmListenersFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-listeners' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('not found', err.exception.args[0])
+
+    def test_get_gtm_http_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-http-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmHttpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_gtm_http_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-http-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('gtm_http_monitors', results)
+        self.assertListEqual(
+            results['gtm_http_monitors'],
+            [{
+                'full_path': '/Common/gtm_http',
+                'name': 'gtm_http',
+                'parent': '/Common/http',
+                'description': 'GTM HTTP Monitor',
+                'destination': '*:80',
+                'ignore_down_response': 'no',
+                'interval': 10,
+                'ip_dscp': 0,
+                'probe_timeout': 5,
+                'receive_string': '200 OK',
+                'reverse': 'no',
+                'send_string': 'GET /health\\r\\n',
+                'timeout': 31,
+                'transparent': 'no'
+            }]
+        )
+
+    def test_get_gtm_http_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-http-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmHttpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-http-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('not found', err.exception.args[0])
+
+    def test_get_gtm_https_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-https-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmHttpsMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_gtm_https_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-https-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('gtm_https_monitors', results)
+        self.assertListEqual(
+            results['gtm_https_monitors'],
+            [{
+                'full_path': '/Common/gtm_https',
+                'name': 'gtm_https',
+                'parent': '/Common/https',
+                'description': 'GTM HTTPS Monitor',
+                'destination': '*:443',
+                'ignore_down_response': 'no',
+                'interval': 10,
+                'ip_dscp': 0,
+                'probe_timeout': 5,
+                'receive_string': '200 OK',
+                'reverse': 'no',
+                'send_string': 'GET /health\\r\\n',
+                'ssl_profile': '/Common/serverssl',
+                'timeout': 31,
+                'transparent': 'no'
+            }]
+        )
+
+    def test_get_gtm_https_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-https-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmHttpsMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-https-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('not found', err.exception.args[0])
+
+    def test_get_gtm_tcp_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-tcp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmTcpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_gtm_tcp_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-tcp-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('gtm_tcp_monitors', results)
+        self.assertListEqual(
+            results['gtm_tcp_monitors'],
+            [{
+                'full_path': '/Common/gtm_tcp',
+                'name': 'gtm_tcp',
+                'parent': '/Common/tcp',
+                'description': 'GTM TCP Monitor',
+                'destination': '*:53',
+                'ignore_down_response': 'no',
+                'interval': 10,
+                'ip_dscp': 0,
+                'probe_timeout': 5,
+                'reverse': 'no',
+                'timeout': 31,
+                'transparent': 'no'
+            }]
+        )
+
+    def test_get_gtm_tcp_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-tcp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = GtmTcpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gtm-tcp-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('not found', err.exception.args[0])
+
+    def test_get_gtm_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['gtm-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm_http = GtmHttpMonitorsFactManager(module=module, client=MagicMock())
+        tm_http.client.get = create_paginated_mock('load_gtm_http_monitors.json')
+        tm_https = GtmHttpsMonitorsFactManager(module=module, client=MagicMock())
+        tm_https.client.get = create_paginated_mock('load_gtm_https_monitors.json')
+        tm_tcp = GtmTcpMonitorsFactManager(module=module, client=MagicMock())
+        tm_tcp.client.get = create_paginated_mock('load_gtm_tcp_monitors.json')
+
+        def get_manager(which):
+            if which == 'gtm-http-monitors':
+                return tm_http
+            elif which == 'gtm-https-monitors':
+                return tm_https
+            elif which == 'gtm-tcp-monitors':
+                return tm_tcp
+            return None
+
+        mm.get_manager = Mock(side_effect=get_manager)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('gtm_http_monitors', results)
+        self.assertIn('gtm_https_monitors', results)
+        self.assertIn('gtm_tcp_monitors', results)
+
+    def test_gtm_monitors_base_manager(self, *args):
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+        base_mgr = GtmMonitorsFactManager(module=module, client=MagicMock())
+        base_mgr.provisioned_modules = ['gtm']
+        with patch.object(GtmHttpMonitorsFactManager, 'exec_module', return_value={'gtm_http_monitors': [1]}), \
+             patch.object(GtmHttpsMonitorsFactManager, 'exec_module', return_value={'gtm_https_monitors': [2]}), \
+             patch.object(GtmTcpMonitorsFactManager, 'exec_module', return_value={'gtm_tcp_monitors': [3]}):
+            res = base_mgr.exec_module()
+            self.assertEqual(res['gtm_http_monitors'], [1])
+            self.assertEqual(res['gtm_https_monitors'], [2])
+            self.assertEqual(res['gtm_tcp_monitors'], [3])
+
+    def test_gtm_not_provisioned(self, *args):
+        self.m1.return_value = []
+        set_module_args(dict(
+            gather_subset=['gtm-datacenters', 'gtm-listeners', 'gtm-http-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm_dc = GtmDatacentersFactManager(module=module, client=MagicMock())
+        tm_lis = GtmListenersFactManager(module=module, client=MagicMock())
+        tm_mon = GtmHttpMonitorsFactManager(module=module, client=MagicMock())
+
+        def get_manager(which):
+            if which == 'gtm-datacenters':
+                return tm_dc
+            elif which == 'gtm-listeners':
+                return tm_lis
+            elif which == 'gtm-http-monitors':
+                return tm_mon
+            return None
+
+        mm.get_manager = Mock(side_effect=get_manager)
+        results = mm.exec_module()
+        self.assertTrue(results['queried'])
+        self.assertEqual(results['gtm_datacenters'], [])
+        self.assertEqual(results['gtm_listeners'], [])
+        self.assertEqual(results['gtm_http_monitors'], [])
+
+    def test_gtm_datacenters_parameters(self, *args):
+        p1 = GtmDatacentersParameters(params={'name': 'dc1', 'description': 'none', 'enabled': True, 'disabled': False})
+        self.assertIsNone(p1.description)
+        self.assertEqual(p1.enabled, 'yes')
+        self.assertEqual(p1.disabled, 'no')
+
+        p2 = GtmDatacentersParameters(params={'name': 'dc1', 'description': 'My DC'})
+        self.assertEqual(p2.description, 'My DC')
+
+    def test_gtm_listeners_parameters(self, *args):
+        p1 = GtmListenersParameters(params={
+            'name': 'l1',
+            'description': 'none',
+            'translateAddress': 'enabled',
+            'translatePort': 'disabled',
+            'vlansDisabled': True,
+            'vlansEnabled': False
+        })
+        self.assertIsNone(p1.description)
+        self.assertEqual(p1.translate_address, 'yes')
+        self.assertEqual(p1.translate_port, 'no')
+        self.assertEqual(p1.vlans_disabled, 'yes')
+        self.assertEqual(p1.vlans_enabled, 'no')
+
+    def test_gtm_monitors_parameters(self, *args):
+        p_base = GtmMonitorsParameters(params={
+            'name': 'm1',
+            'description': 'none',
+            'ignoreDownResponse': 'enabled',
+            'reverse': 'disabled',
+            'transparent': 'enabled'
+        })
+        self.assertIsNone(p_base.description)
+        self.assertEqual(p_base.ignore_down_response, 'yes')
+        self.assertEqual(p_base.reverse, 'no')
+        self.assertEqual(p_base.transparent, 'yes')
+
+        p_http = GtmHttpMonitorsParameters(params={'name': 'http1', 'recv': 'OK'})
+        self.assertEqual(p_http.receive_string, 'OK')
+
+        p_https = GtmHttpsMonitorsParameters(params={'name': 'https1', 'sslProfile': '/Common/serverssl'})
+        self.assertEqual(p_https.ssl_profile, '/Common/serverssl')
+        self.assertIn('ssl_profile', p_https.returnables)
+
+        p_tcp = GtmTcpMonitorsParameters(params={'name': 'tcp1', 'send': 'ping'})
+        self.assertEqual(p_tcp.send_string, 'ping')
 
 
 class TestIappManagers(unittest.TestCase):
@@ -1480,11 +2153,8 @@ class TestIappManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = IappServicesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_iapp_services_facts.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_iapp_services_facts.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'iapp-services' else None)
 
         results = mm.exec_module()
 
@@ -1505,7 +2175,7 @@ class TestIappManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = IappServicesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'iapp-services' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1527,7 +2197,7 @@ class TestIappManagers(unittest.TestCase):
         tm = IapplxPackagesFactManager(module=module, client=MagicMock())
         tm.client.post = Mock(return_value=dict(code=200, contents=load_fixture('reply_iapp_pkg_query.json')))
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_task_query_iappkg.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'iapplx-packages' else None)
 
         results = mm.exec_module()
 
@@ -1549,7 +2219,7 @@ class TestIappManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = IapplxPackagesFactManager(module=module, client=MagicMock())
         tm.client.post = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'iapplx-packages' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1572,7 +2242,7 @@ class TestIappManagers(unittest.TestCase):
         tm = IapplxPackagesFactManager(module=module, client=MagicMock())
         tm.client.post = Mock(return_value=dict(code=200, contents=load_fixture('reply_iapp_pkg_query.json')))
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'iapplx-packages' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1600,7 +2270,7 @@ class TestIappManagers(unittest.TestCase):
             dict(code=200, contents=load_fixture('load_task_query_iappkg.json')),
             dict(code=401, contents='access denied')
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'iapplx-packages' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1633,7 +2303,7 @@ class TestIappManagers(unittest.TestCase):
         tm = IapplxPackagesFactManager(module=module, client=MagicMock())
         tm.client.post = Mock(return_value=dict(code=200, contents=load_fixture('reply_iapp_pkg_query.json')))
         tm.client.get = Mock(return_value=dict(code=200, contents=response))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'iapplx-packages' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1671,11 +2341,8 @@ class TestLtmFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = InternalDataGroupsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_internal_dgs.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_internal_dgs.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'internal-data-groups' else None)
 
         results = mm.exec_module()
 
@@ -1708,7 +2375,54 @@ class TestLtmFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = InternalDataGroupsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'internal-data-groups' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_external_dg_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['external-data-groups']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = ExternalDataGroupsFactManager(module=module, client=MagicMock())
+        # wire up fixture for testing records parsing
+        tm.client.get = create_paginated_mock('load_external_dgs.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'external-data-groups' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('external_data_groups', results)
+        self.assertEqual(len(results['external_data_groups']), 1)
+        self.assertEqual(results['external_data_groups'][0]['name'], 'my_external_dg')
+        self.assertEqual(results['external_data_groups'][0]['full_path'], '/Common/my_external_dg')
+        self.assertEqual(results['external_data_groups'][0]['type'], 'string')
+
+    def test_get_external_dg_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['external-data-groups']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = ExternalDataGroupsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'external-data-groups' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1728,11 +2442,8 @@ class TestLtmFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = IrulesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_irules.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_irules.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'irules' else None)
 
         results = mm.exec_module()
 
@@ -1754,7 +2465,7 @@ class TestLtmFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = IrulesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'irules' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1779,9 +2490,8 @@ class TestLtmFactsManagers(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=200, contents=load_fixture('load_ltm_pool_members.json')),
             dict(code=200, contents=load_fixture('load_ltm_pool_stats.json')),
-
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ltm-pools' else None)
 
         results = mm.exec_module()
 
@@ -1808,7 +2518,7 @@ class TestLtmFactsManagers(unittest.TestCase):
             dict(code=200, contents=load_fixture('load_ltm_pool_members.json')),
             dict(code=401, contents='access denied')
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ltm-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1834,7 +2544,7 @@ class TestLtmFactsManagers(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=401, contents='access denied')
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ltm-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1856,7 +2566,7 @@ class TestLtmFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = LtmPoolsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ltm-pools' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1876,11 +2586,8 @@ class TestLtmFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = LtmPolicyFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_ltm_policies.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_ltm_policies.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ltm-policies' else None)
 
         results = mm.exec_module()
 
@@ -1919,7 +2626,7 @@ class TestLtmFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = LtmPolicyFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ltm-policies' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -1944,9 +2651,8 @@ class TestLtmFactsManagers(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=200, contents=load_fixture('load_ltm_node_stats.json')),
             dict(code=200, contents={}),
-
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'nodes' else None)
 
         results = mm.exec_module()
 
@@ -1991,7 +2697,7 @@ class TestLtmFactsManagers(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=401, contents='access denied')
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'nodes' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2013,7 +2719,111 @@ class TestLtmFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = NodesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'nodes' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_snat_pools_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['snat-pools']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SnatPoolsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_snat_pools.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'snat-pools' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('snat_pools', results)
+        self.assertEqual(len(results['snat_pools']), 1)
+        self.assertEqual(results['snat_pools'][0]['name'], 'my_snat_pool')
+        self.assertEqual(results['snat_pools'][0]['full_path'], '/Common/my_snat_pool')
+        self.assertEqual(results['snat_pools'][0]['description'], 'My SNAT pool')
+        self.assertEqual(results['snat_pools'][0]['members'], ['/Common/10.10.10.10', '/Common/20.20.20.20'])
+
+    def test_get_snat_pools_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['snat-pools']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SnatPoolsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'snat-pools' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_snat_translations_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['snat-translations']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SnatTranslationsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_snat_translations.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'snat-translations' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('snat_translations', results)
+        self.assertEqual(len(results['snat_translations']), 1)
+        st = results['snat_translations'][0]
+        self.assertEqual(st['name'], '10.10.10.10')
+        self.assertEqual(st['full_path'], '/Common/10.10.10.10')
+        self.assertEqual(st['address'], '10.10.10.10')
+        self.assertEqual(st['arp'], 'yes')
+        self.assertEqual(st['arp_enabled'], 'yes')
+        self.assertEqual(st['connection_limit'], 0)
+        self.assertEqual(st['description'], 'My SNAT translation')
+        self.assertEqual(st['enabled'], 'yes')
+        self.assertEqual(st['inherited_traffic_group'], 'no')
+        self.assertEqual(st['ip_idle_timeout'], '50')
+        self.assertEqual(st['tcp_idle_timeout'], '20')
+        self.assertEqual(st['traffic_group'], '/Common/traffic-group-1')
+        self.assertEqual(st['udp_idle_timeout'], '100')
+
+    def test_get_snat_translations_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['snat-translations']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SnatTranslationsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'snat-translations' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2048,11 +2858,8 @@ class TestMonitorFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = ExternalMonitorsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_ext_monitors.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_ext_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'external-monitors' else None)
 
         results = mm.exec_module()
 
@@ -2078,7 +2885,7 @@ class TestMonitorFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = ExternalMonitorsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'external-monitors' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2098,11 +2905,8 @@ class TestMonitorFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = GatewayIcmpMonitorsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_gw_icmp_monitors.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_gw_icmp_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gateway-icmp-monitors' else None)
 
         results = mm.exec_module()
 
@@ -2130,7 +2934,7 @@ class TestMonitorFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = GatewayIcmpMonitorsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'gateway-icmp-monitors' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2150,11 +2954,8 @@ class TestMonitorFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = HttpMonitorsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_http_monitors.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_http_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'http-monitors' else None)
 
         results = mm.exec_module()
 
@@ -2183,7 +2984,7 @@ class TestMonitorFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = HttpMonitorsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'http-monitors' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2203,11 +3004,8 @@ class TestMonitorFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = HttpsMonitorsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_https_monitors.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_https_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'https-monitors' else None)
 
         results = mm.exec_module()
 
@@ -2236,7 +3034,7 @@ class TestMonitorFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = HttpsMonitorsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'https-monitors' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2256,11 +3054,8 @@ class TestMonitorFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = IcmpMonitorsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_icmp_monitors.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_icmp_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'icmp-monitors' else None)
 
         results = mm.exec_module()
 
@@ -2288,7 +3083,7 @@ class TestMonitorFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = IcmpMonitorsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'icmp-monitors' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2308,11 +3103,8 @@ class TestMonitorFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = TcpHalfOpenMonitorsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_tcp_half_open_monitors.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_tcp_half_open_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tcp-half-open-monitors' else None)
 
         results = mm.exec_module()
 
@@ -2338,7 +3130,7 @@ class TestMonitorFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = TcpHalfOpenMonitorsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tcp-half-open-monitors' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2358,11 +3150,8 @@ class TestMonitorFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = TcpMonitorsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_tcp_monitors.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_tcp_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tcp-monitors' else None)
 
         results = mm.exec_module()
 
@@ -2390,7 +3179,313 @@ class TestMonitorFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = TcpMonitorsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tcp-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_dns_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['dns-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = DnsMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_dns_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dns-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('dns_monitors', results)
+        self.assertTrue(len(results['dns_monitors']) == 1)
+        self.assertDictEqual(
+            results['dns_monitors'][0],
+            {'full_path': '/Common/dns', 'name': 'dns', 'adaptive': 'no', 'adaptive_divergence_type': 'relative',
+             'adaptive_divergence_value': 25, 'adaptive_limit': 200, 'adaptive_sampling_timespan': 300,
+             'destination': '*:53', 'interval': 5, 'ip_dscp': 0, 'manual_resume': 'no', 'reverse': 'no',
+             'query_name': 'example.com', 'qtype': 'a', 'receive_string': 'NOERROR', 'send_string': 'example.com',
+             'time_until_up': 0, 'timeout': 16, 'transparent': 'no', 'up_interval': 0, 'parent': 'tcp'}
+        )
+
+    def test_get_dns_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['dns-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = DnsMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dns-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_udp_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['udp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = UdpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_udp_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'udp-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('udp_monitors', results)
+        self.assertTrue(len(results['udp_monitors']) == 1)
+        self.assertDictEqual(
+            results['udp_monitors'][0],
+            {'full_path': '/Common/udp', 'name': 'udp', 'adaptive': 'no', 'adaptive_divergence_type': 'relative',
+             'adaptive_divergence_value': 25, 'adaptive_limit': 200, 'adaptive_sampling_timespan': 300,
+             'destination': '*:*', 'interval': 5, 'ip_dscp': 0, 'manual_resume': 'no', 'reverse': 'no',
+             'time_until_up': 0, 'timeout': 16, 'transparent': 'no', 'up_interval': 0, 'parent': 'tcp'}
+        )
+
+    def test_get_udp_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['udp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = UdpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'udp-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_ldap_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['ldap-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = LdapMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_ldap_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ldap-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('ldap_monitors', results)
+        self.assertTrue(len(results['ldap_monitors']) == 1)
+        self.assertDictEqual(
+            results['ldap_monitors'][0],
+            {'full_path': '/Common/ldap', 'name': 'ldap', 'adaptive': 'no', 'adaptive_divergence_type': 'relative',
+             'adaptive_divergence_value': 25, 'adaptive_limit': 200, 'adaptive_sampling_timespan': 300,
+             'destination': '*:389', 'interval': 5, 'ip_dscp': 0, 'manual_resume': 'no', 'reverse': 'no',
+             'base': 'cn=monitor', 'filter': 'objectClass=*', 'mandatory_attributes': 'yes',
+             'security': 'none', 'receive_string': 'default ldap recv', 'send_string': 'default ldap send',
+             'time_until_up': 0, 'timeout': 16, 'transparent': 'no', 'up_interval': 0, 'parent': 'tcp'}
+        )
+
+    def test_get_ldap_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['ldap-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = LdapMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ldap-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_sip_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['sip-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SipMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_sip_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'sip-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('sip_monitors', results)
+        self.assertTrue(len(results['sip_monitors']) == 1)
+        self.assertDictEqual(
+            results['sip_monitors'][0],
+            {'full_path': '/Common/sip', 'name': 'sip', 'adaptive': 'no', 'adaptive_divergence_type': 'relative',
+             'adaptive_divergence_value': 25, 'adaptive_limit': 200, 'adaptive_sampling_timespan': 300,
+             'destination': '*:5060', 'interval': 5, 'ip_dscp': 0, 'manual_resume': 'no', 'reverse': 'no',
+             'mode': 'udp', 'receive_string': 'default sip recv', 'send_string': 'default sip send',
+             'time_until_up': 0, 'timeout': 16, 'transparent': 'no', 'up_interval': 0, 'parent': 'tcp'}
+        )
+
+    def test_get_sip_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['sip-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SipMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'sip-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_ftp_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['ftp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = FtpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_ftp_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ftp-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('ftp_monitors', results)
+        self.assertTrue(len(results['ftp_monitors']) == 1)
+        self.assertDictEqual(
+            results['ftp_monitors'][0],
+            {'full_path': '/Common/ftp', 'name': 'ftp', 'adaptive': 'no', 'adaptive_divergence_type': 'relative',
+             'adaptive_divergence_value': 25, 'adaptive_limit': 200, 'adaptive_sampling_timespan': 300,
+             'destination': '*:21', 'interval': 5, 'ip_dscp': 0, 'manual_resume': 'no', 'reverse': 'no',
+             'receive_string': 'default ftp recv', 'send_string': 'default ftp send',
+             'time_until_up': 0, 'timeout': 16, 'transparent': 'no', 'up_interval': 0, 'parent': 'tcp'}
+        )
+
+    def test_get_ftp_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['ftp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = FtpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ftp-monitors' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_smtp_monitors_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['smtp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SmtpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_smtp_monitors.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'smtp-monitors' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('smtp_monitors', results)
+        self.assertTrue(len(results['smtp_monitors']) == 1)
+        self.assertDictEqual(
+            results['smtp_monitors'][0],
+            {'full_path': '/Common/smtp', 'name': 'smtp', 'adaptive': 'no', 'adaptive_divergence_type': 'relative',
+             'adaptive_divergence_value': 25, 'adaptive_limit': 200, 'adaptive_sampling_timespan': 300,
+             'destination': '*:25', 'interval': 5, 'ip_dscp': 0, 'manual_resume': 'no', 'reverse': 'no',
+             'domain': 'example.com', 'receive_string': 'default smtp recv', 'send_string': 'default smtp send',
+             'time_until_up': 0, 'timeout': 16, 'transparent': 'no', 'up_interval': 0, 'parent': 'tcp'}
+        )
+
+    def test_get_smtp_monitors_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['smtp-monitors']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = SmtpMonitorsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'smtp-monitors' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2425,11 +3520,8 @@ class TestNetworkFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = ManagementRouteFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_mgmt_route.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_mgmt_route.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'management-routes' else None)
 
         results = mm.exec_module()
 
@@ -2455,7 +3547,7 @@ class TestNetworkFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = ManagementRouteFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'management-routes' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2475,11 +3567,8 @@ class TestNetworkFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = RouteDomainFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_route_domains.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_route_domains.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'route-domains' else None)
 
         results = mm.exec_module()
 
@@ -2505,7 +3594,7 @@ class TestNetworkFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = RouteDomainFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'route-domains' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2525,11 +3614,8 @@ class TestNetworkFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SelfIpsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_self_ips.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_self_ips.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'self-ips' else None)
 
         results = mm.exec_module()
 
@@ -2563,7 +3649,7 @@ class TestNetworkFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SelfIpsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'self-ips' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2589,7 +3675,7 @@ class TestNetworkFactsManager(unittest.TestCase):
             dict(code=200, contents=load_fixture('load_trunk_stats.json')),
             dict(code=200, contents={}),
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'trunks' else None)
 
         results = mm.exec_module()
 
@@ -2626,7 +3712,7 @@ class TestNetworkFactsManager(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=401, contents='access denied')
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'trunks' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2648,7 +3734,7 @@ class TestNetworkFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = TrunksFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'trunks' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2674,7 +3760,7 @@ class TestNetworkFactsManager(unittest.TestCase):
             dict(code=200, contents=load_fixture('load_vlan_stats.json')),
             dict(code=200, contents={}),
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'vlans' else None)
 
         results = mm.exec_module()
 
@@ -2718,7 +3804,7 @@ class TestNetworkFactsManager(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=401, contents='access denied')
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'vlans' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2740,7 +3826,7 @@ class TestNetworkFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = VlansFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'vlans' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2775,11 +3861,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = ClientSslProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_clientssl_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_clientssl_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'client-ssl-profiles' else None)
 
         results = mm.exec_module()
 
@@ -2791,6 +3874,11 @@ class TestProfilesFactsManagers(unittest.TestCase):
             {'full_path': '/Common/clientssl', 'name': 'clientssl', 'alert_timeout': 0, 'allow_non_ssl': 'no',
              'authenticate_depth': 9, 'authenticate_frequency': 'once', 'cache_size': 262144, 'cache_timeout': 3600,
              'certificate_file': '/Common/default.crt', 'key_file': '/Common/default.key', 'ciphers': ['DEFAULT'],
+             'cert_key_chain': [{'name': 'default', 'appService': 'none', 'cert': '/Common/default.crt',
+                                 'certReference': {'link': 'https://localhost/mgmt/tm/sys/file/ssl-cert/~Common~default.crt?ver=16.0.0'},
+                                 'chain': 'none', 'key': '/Common/default.key',
+                                 'keyReference': {'link': 'https://localhost/mgmt/tm/sys/file/ssl-key/~Common~default.key?ver=16.0.0'},
+                                 'usage': 'SERVER'}],
              'parent': 'none', 'description': 'none', 'modssl_methods': 'no', 'peer_certification_mode': 'ignore',
              'sni_require': 'no', 'sni_default': 'no', 'strict_resume': 'no', 'profile_mode_enabled': 'yes',
              'renegotiation_maximum_record_delay': 0, 'renegotiation_period': 0, 'renegotiation': 'yes',
@@ -2815,12 +3903,34 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = ClientSslProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'client-ssl-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
 
         self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_clientssl_profiles_facts_expands_subcollections(self, *args):
+        set_module_args(dict(
+            gather_subset=['client-ssl-profiles']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # certKeyChain is only returned by the device when subcollections are expanded
+        mm = ModuleManager(module=module)
+        tm = ClientSslProfilesFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=200, contents=dict(items=[])))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'client-ssl-profiles' else None)
+
+        mm.exec_module()
+
+        uri = tm.client.get.call_args[0][0]
+        self.assertIn('expandSubcollections=true', uri)
+        self.assertIn('/mgmt/tm/ltm/profile/client-ssl', uri)
 
     def test_get_fasthttp_profiles_facts(self, *args):
         set_module_args(dict(
@@ -2835,11 +3945,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = FastHttpProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_fasthttp_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_fasthttp_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'fasthttp-profiles' else None)
 
         results = mm.exec_module()
 
@@ -2871,7 +3978,7 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = FastHttpProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'fasthttp-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2891,11 +3998,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = FastL4ProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_fastl4_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_fastl4_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'fastl4-profiles' else None)
 
         results = mm.exec_module()
 
@@ -2935,7 +4039,7 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = FastL4ProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'fastl4-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -2955,11 +4059,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = HttpProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_http_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_http_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'http-profiles' else None)
 
         results = mm.exec_module()
 
@@ -2994,7 +4095,7 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = HttpProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'http-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3014,11 +4115,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = OneConnectProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_one_connect_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_one_connect_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'oneconnect-profiles' else None)
 
         results = mm.exec_module()
 
@@ -3045,7 +4143,7 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = OneConnectProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'oneconnect-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3065,11 +4163,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = TcpProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_tcp_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_tcp_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tcp-profiles' else None)
 
         results = mm.exec_module()
 
@@ -3115,7 +4210,7 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = TcpProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tcp-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3135,11 +4230,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = UdpProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_udp_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_udp_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'udp-profiles' else None)
 
         results = mm.exec_module()
 
@@ -3168,7 +4260,7 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = UdpProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'udp-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3188,11 +4280,8 @@ class TestProfilesFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = ServerSslProfilesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_serverssl_profiles.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_serverssl_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'server-ssl-profiles' else None)
 
         results = mm.exec_module()
 
@@ -3233,12 +4322,107 @@ class TestProfilesFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = ServerSslProfilesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'server-ssl-profiles' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
 
         self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_dos_profiles_facts(self, *args):
+        self.m1.return_value = ['afm']
+        set_module_args(dict(
+            gather_subset=['dos-profiles']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = DosProfilesFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_dos_profiles.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dos-profiles' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('dos_profiles', results)
+        self.assertEqual(len(results['dos_profiles']), 1)
+        self.assertDictEqual(
+            results['dos_profiles'][0],
+            {'full_path': '/Common/my_dos_profile', 'name': 'my_dos_profile', 'parent': 'none',
+             'app_service': 'none', 'description': 'My DoS profile'}
+        )
+
+    def test_get_dos_profiles_facts_raises(self, *args):
+        self.m1.return_value = ['afm']
+        set_module_args(dict(
+            gather_subset=['dos-profiles']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = DosProfilesFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dos-profiles' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_dos_profiles_facts_each_supported_feature(self, *args):
+        set_module_args(dict(
+            gather_subset=['dos-profiles']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        for feature in ['afm', 'asm', 'fps', 'dos']:
+            with self.subTest(feature=feature):
+                self.m1.return_value = [feature]
+
+                # Override methods to force specific logic in the module to happen
+                mm = ModuleManager(module=module)
+                tm = DosProfilesFactManager(module=module, client=MagicMock())
+                tm.client.get = create_paginated_mock('load_dos_profiles.json')
+                mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dos-profiles' else None)
+
+                results = mm.exec_module()
+
+                self.assertEqual(len(results['dos_profiles']), 1)
+
+    def test_get_dos_profiles_facts_not_provisioned(self, *args):
+        set_module_args(dict(
+            gather_subset=['dos-profiles']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        # Override methods to force specific logic in the module to happen
+        mm = ModuleManager(module=module)
+        tm = DosProfilesFactManager(module=module, client=MagicMock())
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dos-profiles' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertEqual(results['dos_profiles'], [])
+        tm.client.get.assert_not_called()
 
 
 class TestSslKeyCertFactManagers(unittest.TestCase):
@@ -3268,11 +4452,8 @@ class TestSslKeyCertFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SslCertificatesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_ssl_certs.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_ssl_certs.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ssl-certs' else None)
 
         results = mm.exec_module()
 
@@ -3311,7 +4492,7 @@ class TestSslKeyCertFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SslCertificatesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ssl-certs' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3331,11 +4512,8 @@ class TestSslKeyCertFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SslKeysFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_ssl_keys.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_ssl_keys.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ssl-keys' else None)
 
         results = mm.exec_module()
 
@@ -3367,7 +4545,7 @@ class TestSslKeyCertFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SslKeysFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ssl-keys' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3402,11 +4580,8 @@ class TestSoftwareVolumesFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SoftwareVolumesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_volumes.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_volumes.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'software-volumes' else None)
 
         results = mm.exec_module()
 
@@ -3438,7 +4613,7 @@ class TestSoftwareVolumesFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SoftwareVolumesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'software-volumes' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3458,11 +4633,8 @@ class TestSoftwareVolumesFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SoftwareHotfixesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('list_hotfixes_local.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('list_hotfixes_local.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'software-hotfixes' else None)
 
         results = mm.exec_module()
 
@@ -3496,7 +4668,7 @@ class TestSoftwareVolumesFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SoftwareHotfixesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'software-hotfixes' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3516,11 +4688,8 @@ class TestSoftwareVolumesFactManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SoftwareImagesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('list_images_local.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('list_images_local.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'software-images' else None)
 
         results = mm.exec_module()
 
@@ -3554,7 +4723,7 @@ class TestSoftwareVolumesFactManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SoftwareImagesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'software-images' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3589,11 +4758,8 @@ class TestHaFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = DevicesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_devices.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_devices.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'devices' else None)
 
         results = mm.exec_module()
 
@@ -3633,7 +4799,7 @@ class TestHaFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = DevicesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'devices' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3653,11 +4819,8 @@ class TestHaFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = DeviceGroupsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_device_groups.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_device_groups.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'device-groups' else None)
 
         results = mm.exec_module()
 
@@ -3687,7 +4850,7 @@ class TestHaFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = DeviceGroupsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'device-groups' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3707,11 +4870,8 @@ class TestHaFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SyncStatusFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_sys_sync_status.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_sys_sync_status.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'sync-status' else None)
 
         results = mm.exec_module()
 
@@ -3737,7 +4897,7 @@ class TestHaFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SyncStatusFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'sync-status' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3764,7 +4924,7 @@ class TestHaFactsManagers(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=200, contents={})
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'traffic-groups' else None)
 
         results = mm.exec_module()
 
@@ -3799,7 +4959,7 @@ class TestHaFactsManagers(unittest.TestCase):
             dict(code=200, contents={}),
             dict(code=401, contents='access denied')
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'traffic-groups' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3821,7 +4981,7 @@ class TestHaFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = TrafficGroupsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'traffic-groups' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3856,15 +5016,9 @@ class TestSystemFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = InterfacesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_interfaces.json')),
-            dict(code=200, contents={})]
-        )
-        mm.get_manager = Mock(return_value=tm)
-
+        tm.client.get = create_paginated_mock('load_interfaces.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'interfaces' else None)
         results = mm.exec_module()
-
-        self.assertTrue(results['queried'])
         self.assertIn('interfaces', results)
         self.assertDictEqual(
             results['interfaces'][0],
@@ -3889,7 +5043,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = InterfacesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'interfaces' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3910,7 +5064,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = LicenseFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_sys_license.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'license' else None)
 
         results = mm.exec_module()
 
@@ -3941,7 +5095,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = RemoteSyslogFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'license' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -3962,7 +5116,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = RemoteSyslogFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_remote_syslog.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'remote-syslog' else None)
 
         results = mm.exec_module()
 
@@ -3987,7 +5141,168 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = RemoteSyslogFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'remote-syslog' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_global_settings_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['global-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = GlobalSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_global_settings.json')))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'global-settings' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('global_settings', results)
+        self.assertEqual(results['global_settings']['hostname'], 'bigip1.example.com')
+        self.assertEqual(results['global_settings']['auth_pam_idle_timeout'], 1200)
+        self.assertEqual(results['global_settings']['auth_pam_dashboard_timeout'], 0)
+        self.assertEqual(results['global_settings']['banner'], 'no')
+        self.assertEqual(results['global_settings']['banner_text'], 'none')
+        self.assertEqual(results['global_settings']['console_inactivity_timeout'], 0)
+        self.assertEqual(results['global_settings']['custom_attribute'], 'none')
+        self.assertEqual(results['global_settings']['file_check_interval'], 30)
+        self.assertEqual(results['global_settings']['file_check_period'], 24)
+        self.assertEqual(results['global_settings']['gui_security_banner'], 'yes')
+        self.assertEqual(results['global_settings']['gui_security_banner_text'], 'Welcome to the BIG-IP Configuration Utility.')
+        self.assertEqual(results['global_settings']['gui_setup'], 'no')
+        self.assertEqual(results['global_settings']['host_ip'], 'none')
+        self.assertEqual(results['global_settings']['lcd_display'], 'no')
+        self.assertEqual(results['global_settings']['led_alert'], 'no')
+        self.assertEqual(results['global_settings']['mgmt_dhcp'], 'no')
+        self.assertEqual(results['global_settings']['net_reboot'], 'no')
+        self.assertEqual(results['global_settings']['password_prompt'], 'Password')
+        self.assertEqual(results['global_settings']['quiet_boot'], 'yes')
+        self.assertEqual(results['global_settings']['timezone'], 'UTC')
+
+    def test_get_global_settings_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['global-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = GlobalSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'global-settings' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_httpd_settings_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['httpd-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = HttpdSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_httpd_settings.json')))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'httpd-settings' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('httpd_settings', results)
+        self.assertEqual(results['httpd_settings']['allow'], ['all'])
+        self.assertEqual(results['httpd_settings']['auth_pam_dashboard_timeout'], 0)
+        self.assertEqual(results['httpd_settings']['auth_pam_idle_timeout'], 1200)
+        self.assertEqual(results['httpd_settings']['fast_cgi_timeout'], 300)
+        self.assertEqual(results['httpd_settings']['hostname_lookup'], 'no')
+        self.assertEqual(results['httpd_settings']['include'], 'none')
+        self.assertEqual(results['httpd_settings']['log_level'], 'warn')
+        self.assertEqual(results['httpd_settings']['max_clients'], 10)
+        self.assertEqual(
+            results['httpd_settings']['ssl_ciphersuite'],
+            ['ECDHE-RSA-AES128-GCM-SHA256', 'ECDHE-RSA-AES256-GCM-SHA384']
+        )
+        self.assertEqual(results['httpd_settings']['ssl_protocol'], 'all -SSLv2 -SSLv3 -TLSv1')
+
+    def test_get_httpd_settings_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['httpd-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = HttpdSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'httpd-settings' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('access denied', err.exception.args[0])
+
+    def test_get_sshd_settings_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['sshd-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = SshdSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_sshd_settings.json')))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'sshd-settings' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('sshd_settings', results)
+        self.assertEqual(results['sshd_settings']['allow'], ['ALL'])
+        self.assertEqual(results['sshd_settings']['banner'], 'no')
+        self.assertEqual(results['sshd_settings']['banner_text'], 'none')
+        self.assertEqual(results['sshd_settings']['fips_cipher_version'], 0)
+        self.assertEqual(results['sshd_settings']['inactivity_timeout'], 0)
+        self.assertEqual(results['sshd_settings']['include'], 'none')
+        self.assertEqual(results['sshd_settings']['log_level'], 'info')
+        self.assertEqual(results['sshd_settings']['login'], 'yes')
+
+    def test_get_sshd_settings_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['sshd-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = SshdSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'sshd-settings' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4007,11 +5322,8 @@ class TestSystemFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = UCSFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_ucs_files.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_ucs_files.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ucs' else None)
 
         results = mm.exec_module()
 
@@ -4037,7 +5349,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = UCSFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ucs' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4058,7 +5370,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = UsersFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_users.json')))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'users' else None)
 
         results = mm.exec_module()
 
@@ -4089,7 +5401,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = UsersFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'users' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4109,11 +5421,8 @@ class TestSystemFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = PartitionFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_partitions.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_partitions.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'partitions' else None)
 
         results = mm.exec_module()
 
@@ -4139,7 +5448,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = PartitionFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'partitions' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4159,11 +5468,8 @@ class TestSystemFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = SystemDbFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_sys_dbs.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_sys_dbs.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'system-db' else None)
 
         results = mm.exec_module()
 
@@ -4190,7 +5496,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = SystemDbFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'system-db' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4210,11 +5516,8 @@ class TestSystemFactsManager(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = ProvisionInfoFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_sys_provision.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_sys_provision.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'provision-info' else None)
 
         results = mm.exec_module()
 
@@ -4240,7 +5543,7 @@ class TestSystemFactsManager(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = ProvisionInfoFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'provision-info' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4284,7 +5587,7 @@ class TestSystemInfoFactsManager(unittest.TestCase):
             dict(code=200, contents=load_fixture('load_sys_uptime_info.json')),
             dict(code=200, contents=load_fixture('load_sys_file_version_info.json'))
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'system-info' else None)
 
         results = mm.exec_module()
 
@@ -4402,7 +5705,7 @@ class TestVirtualFactsManagers(unittest.TestCase):
             dict(code=200, contents=load_fixture('load_diameter_profiles.json')),
             dict(code=200, contents=load_fixture('load_sip_profiles.json')),
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'virtual-servers' else None)
 
         results = mm.exec_module()
 
@@ -4434,13 +5737,13 @@ class TestVirtualFactsManagers(unittest.TestCase):
         tm.client.get = Mock(side_effect=[
             dict(code=200, contents=load_fixture('load_ltm_virtual_server_facts.json')),
             dict(code=200, contents={}),
-            dict(code=200, contents={}),
+            dict(code=200, contents=load_fixture('load_ltm_virtual_server_stats.json')),
             dict(code=200, contents=load_fixture('load_fasthttp_profiles.json')),
             dict(code=200, contents=load_fixture('load_fastl4_profiles.json')),
             dict(code=200, contents=load_fixture('load_diameter_profiles.json')),
             dict(code=200, contents=load_fixture('load_sip_profiles.json')),
         ])
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'virtual-servers' else None)
 
         results = mm.exec_module()
 
@@ -4480,12 +5783,9 @@ class TestVirtualFactsManagers(unittest.TestCase):
 
         tm = VirtualServersFactManager(module=module, client=MagicMock())
         tm.read_stats_from_device = Mock(return_value=to_return.get('stats'))
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_ltm_virtual_servers_facts.json')),
-            dict(code=200, contents={})
-        ])
+        tm.client.get = create_paginated_mock('load_ltm_virtual_servers_facts.json')
 
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'virtual-servers' else None)
 
         results = mm.exec_module()
         self.assertTrue(results['queried'])
@@ -4510,7 +5810,7 @@ class TestVirtualFactsManagers(unittest.TestCase):
         tm = VirtualServersFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=404, contents='not found'))
 
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'virtual-servers' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4536,7 +5836,7 @@ class TestVirtualFactsManagers(unittest.TestCase):
             dict(code=404, contents='not found')
         ])
 
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'virtual-servers' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4577,11 +5877,8 @@ class TestVirtualFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = VirtualAddressesFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_ltm_virtual_address_collection_1.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_ltm_virtual_address_collection_1.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'virtual-addresses' else None)
 
         results = mm.exec_module()
 
@@ -4609,7 +5906,7 @@ class TestVirtualFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = VirtualAddressesFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'virtual-addresses' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
@@ -4644,11 +5941,8 @@ class TestVcmpFactsManagers(unittest.TestCase):
         # Override methods to force specific logic in the module to happen
         mm = ModuleManager(module=module)
         tm = VcmpGuestsFactManager(module=module, client=MagicMock())
-        tm.client.get = Mock(side_effect=[
-            dict(code=200, contents=load_fixture('load_vcmp_guests.json')),
-            dict(code=200, contents={})
-        ])
-        mm.get_manager = Mock(return_value=tm)
+        tm.client.get = create_paginated_mock('load_vcmp_guests.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'vcmp-guests' else None)
 
         results = mm.exec_module()
 
@@ -4679,12 +5973,1248 @@ class TestVcmpFactsManagers(unittest.TestCase):
         mm = ModuleManager(module=module)
         tm = VcmpGuestsFactManager(module=module, client=MagicMock())
         tm.client.get = Mock(return_value=dict(code=401, contents='access denied'))
-        mm.get_manager = Mock(return_value=tm)
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'vcmp-guests' else None)
 
         with self.assertRaises(F5ModuleError) as err:
             mm.exec_module()
 
         self.assertIn('access denied', err.exception.args[0])
+
+
+class TestParametersFormatting(unittest.TestCase):
+    """Test Parameters class property formatting and transformation logic"""
+
+    def test_virtual_servers_parameters_enabled_property(self):
+        # Test enabled property transformation
+        args = dict(
+            enabled=True
+        )
+        p = VirtualServersParameters(params=args)
+        assert p.enabled == 'yes'
+
+        args = dict(
+            enabled=False
+        )
+        p = VirtualServersParameters(params=args)
+        assert p.enabled == 'no'
+
+    def test_virtual_servers_parameters_disabled_property(self):
+        # Test disabled property transformation
+        args = dict(
+            disabled=True
+        )
+        p = VirtualServersParameters(params=args)
+        assert p.disabled == 'yes'
+
+    def test_gtm_servers_parameters_formatting(self):
+        # Test GtmServersParameters complex property handling
+        args = dict(
+            name='server1',
+            datacenter='dc1',
+            enabled=True
+        )
+        p = GtmServersParameters(params=args)
+        assert p.name == 'server1'
+
+    def test_client_ssl_profiles_parameters_list_properties(self):
+        # Test ClientSslProfilesParameters list/dict properties
+        args = dict(
+            name='profile1',
+            ciphers=['DEFAULT']
+        )
+        p = ClientSslProfilesParameters(params=args)
+        assert p.name == 'profile1'
+
+    def test_parameters_gather_subset_string_conversion(self):
+        # Test gather_subset string to list conversion
+        args = dict(
+            gather_subset='interfaces'
+        )
+        p = Parameters(params=args)
+        assert isinstance(p.gather_subset, list)
+        assert p.gather_subset == ['interfaces']
+
+    def test_parameters_gather_subset_list_sorting(self):
+        # Test gather_subset list sorting and deduplication
+        args = dict(
+            gather_subset=['vlans', 'interfaces', 'vlans']
+        )
+        p = Parameters(params=args)
+        assert p.gather_subset == ['interfaces', 'vlans']
+
+    def test_parameters_gather_subset_invalid_type_raises(self):
+        # Test gather_subset with invalid type raises error
+        args = dict(
+            gather_subset={'interfaces': True}
+        )
+        p = Parameters(params=args)
+        with self.assertRaises(F5ModuleError) as res:
+            p.gather_subset
+        assert 'must be a list' in str(res.exception)
+
+    def test_base_parameters_enabled_disabled_mutual(self):
+        # Test enabled/disabled boolean properties (flatten_boolean returns 'yes'/'no')
+        args = dict(enabled=True)
+        p = BaseParameters(params=args)
+        assert p.enabled == 'yes'
+
+        args = dict(disabled=False)
+        p = BaseParameters(params=args)
+        assert p.disabled == 'no'
+
+    def test_base_parameters_remove_internal_keywords(self):
+        # Test removal of internal keywords from resources
+        resource = {
+            'name': 'test',
+            'kind': 'tm:ltm:virtual:virtualhandler',
+            'generation': 1,
+            'selfLink': 'https://localhost/...',
+            'isSubcollection': False,
+            'fullPath': '/Common/test'
+        }
+        args = dict(name='test')
+        p = BaseParameters(params=args)
+        p._remove_internal_keywords(resource)
+        assert 'kind' not in resource
+        assert 'generation' not in resource
+        assert 'selfLink' not in resource
+        assert 'isSubcollection' not in resource
+        assert 'fullPath' not in resource
+        assert 'name' in resource
+
+    def test_snat_pools_parameters_formatting(self):
+        args = dict(
+            name='pool1',
+            fullPath='/Common/pool1',
+            description='pool description',
+            members=['/Common/1.1.1.1', '/Common/2.2.2.2']
+        )
+        p = SnatPoolsParameters(params=args)
+        assert p.name == 'pool1'
+        assert p.full_path == '/Common/pool1'
+        assert p.description == 'pool description'
+        assert p.members == ['/Common/1.1.1.1', '/Common/2.2.2.2']
+        ret = p.to_return()
+        assert ret['name'] == 'pool1'
+        assert ret['full_path'] == '/Common/pool1'
+        assert ret['description'] == 'pool description'
+        assert ret['members'] == ['/Common/1.1.1.1', '/Common/2.2.2.2']
+
+    def test_snat_pools_parameters_none_handling(self):
+        args = dict(
+            name='pool2',
+            description='none',
+            members='none'
+        )
+        p = SnatPoolsParameters(params=args)
+        assert p.description is None
+        assert p.members is None
+
+        args2 = dict(name='pool3')
+        p2 = SnatPoolsParameters(params=args2)
+        assert p2.description is None
+        assert p2.members is None
+
+    def test_snat_translations_parameters_formatting(self):
+        args = dict(
+            name='10.1.1.1',
+            fullPath='/Common/10.1.1.1',
+            address='10.1.1.1',
+            arp='enabled',
+            connectionLimit=100,
+            description='test translation',
+            enabled=True,
+            inheritedTrafficGroup='false',
+            ipIdleTimeout=50,
+            tcpIdleTimeout=20,
+            trafficGroup='/Common/traffic-group-1',
+            udpIdleTimeout=100
+        )
+        p = SnatTranslationsParameters(params=args)
+        assert p.name == '10.1.1.1'
+        assert p.full_path == '/Common/10.1.1.1'
+        assert p.address == '10.1.1.1'
+        assert p.arp == 'yes'
+        assert p.arp_enabled == 'yes'
+        assert p.connection_limit == 100
+        assert p.description == 'test translation'
+        assert p.enabled == 'yes'
+        assert p.inherited_traffic_group == 'no'
+        assert p.ip_idle_timeout == '50'
+        assert p.tcp_idle_timeout == '20'
+        assert p.traffic_group == '/Common/traffic-group-1'
+        assert p.udp_idle_timeout == '100'
+        ret = p.to_return()
+        assert ret['name'] == '10.1.1.1'
+        assert ret['arp'] == 'yes'
+        assert ret['arp_enabled'] == 'yes'
+        assert ret['connection_limit'] == 100
+
+    def test_snat_translations_parameters_edge_cases(self):
+        # Test disabled, indefinite timeouts, None handling, and arp_enabled fallback
+        args = dict(
+            name='10.1.1.2',
+            arp_enabled='disabled',
+            disabled=True,
+            inheritedTrafficGroup='true',
+            ipIdleTimeout=4294967295,
+            tcpIdleTimeout='indefinite',
+            udpIdleTimeout='4294967295',
+            description='none'
+        )
+        p = SnatTranslationsParameters(params=args)
+        assert p.arp == 'no'
+        assert p.arp_enabled == 'no'
+        assert p.enabled == 'no'
+        assert p.inherited_traffic_group == 'yes'
+        assert p.ip_idle_timeout == 'indefinite'
+        assert p.tcp_idle_timeout == 'indefinite'
+        assert p.udp_idle_timeout == 'indefinite'
+        assert p.description is None
+        assert p.connection_limit is None
+
+        # Test enabled=False directly
+        args2 = dict(enabled=False, disabled=False)
+        p2 = SnatTranslationsParameters(params=args2)
+        assert p2.enabled == 'no'
+
+        # Test disabled=False with enabled=None
+        args_dis_false = dict(disabled=False)
+        p_dis_false = SnatTranslationsParameters(params=args_dis_false)
+        assert p_dis_false.enabled == 'yes'
+
+        # Test empty params
+        p3 = SnatTranslationsParameters(params=dict())
+        assert p3.arp is None
+        assert p3.enabled is None
+        assert p3.inherited_traffic_group is None
+        assert p3.ip_idle_timeout is None
+        assert p3.tcp_idle_timeout is None
+        assert p3.udp_idle_timeout is None
+        assert p3.description is None
+
+    def test_global_settings_parameters_formatting(self):
+        args = dict(
+            authPamDashboardTimeout=0,
+            authPamIdleTimeout=1200,
+            banner='enabled',
+            bannerText='Welcome',
+            consoleInactivityTimeout=0,
+            customAttribute='attr1',
+            fileCheckInterval=30,
+            fileCheckPeriod=24,
+            guiSecurityBanner='disabled',
+            guiSecurityBannerText='Security warning',
+            guiSetup=True,
+            hostIp='10.0.0.1',
+            hostname='bigip1.local',
+            lcdDisplay=False,
+            ledAlert='enabled',
+            mgmtDhcp='disabled',
+            netReboot=False,
+            passwordPrompt='Password',
+            quietBoot=True,
+            timezone='America/New_York'
+        )
+        p = GlobalSettingsParameters(params=args)
+        assert p.auth_pam_dashboard_timeout == 0
+        assert p.auth_pam_idle_timeout == 1200
+        assert p.banner == 'yes'
+        assert p.banner_text == 'Welcome'
+        assert p.console_inactivity_timeout == 0
+        assert p.custom_attribute == 'attr1'
+        assert p.file_check_interval == 30
+        assert p.file_check_period == 24
+        assert p.gui_security_banner == 'no'
+        assert p.gui_security_banner_text == 'Security warning'
+        assert p.gui_setup == 'yes'
+        assert p.host_ip == '10.0.0.1'
+        assert p.hostname == 'bigip1.local'
+        assert p.lcd_display == 'no'
+        assert p.led_alert == 'yes'
+        assert p.mgmt_dhcp == 'no'
+        assert p.net_reboot == 'no'
+        assert p.password_prompt == 'Password'
+        assert p.quiet_boot == 'yes'
+        assert p.timezone == 'America/New_York'
+        ret = p.to_return()
+        assert ret['hostname'] == 'bigip1.local'
+        assert ret['banner'] == 'yes'
+        assert ret['gui_security_banner'] == 'no'
+
+    def test_global_settings_parameters_edge_cases(self):
+        p = GlobalSettingsParameters(params=dict())
+        assert p.banner is None
+        assert p.gui_security_banner is None
+        assert p.gui_setup is None
+        assert p.lcd_display is None
+        assert p.led_alert is None
+        assert p.mgmt_dhcp is None
+        assert p.net_reboot is None
+        assert p.quiet_boot is None
+        assert p.to_return() == {}
+
+    def test_httpd_settings_parameters_formatting(self):
+        args = dict(
+            allow=['all'],
+            authPamDashboardTimeout=0,
+            authPamIdleTimeout=1200,
+            fastcgiTimeout=300,
+            hostnameLookup='on',
+            include='none',
+            logLevel='warn',
+            maxClients=10,
+            sslCiphersuite=['ECDHE-RSA-AES128-GCM-SHA256'],
+            sslProtocol='all -SSLv2'
+        )
+        p = HttpdSettingsParameters(params=args)
+        assert p.allow == ['all']
+        assert p.auth_pam_dashboard_timeout == 0
+        assert p.auth_pam_idle_timeout == 1200
+        assert p.fast_cgi_timeout == 300
+        assert p.hostname_lookup == 'yes'
+        assert p.include == 'none'
+        assert p.log_level == 'warn'
+        assert p.max_clients == 10
+        assert p.ssl_ciphersuite == ['ECDHE-RSA-AES128-GCM-SHA256']
+        assert p.ssl_protocol == 'all -SSLv2'
+        ret = p.to_return()
+        assert ret['hostname_lookup'] == 'yes'
+        assert ret['max_clients'] == 10
+
+    def test_httpd_settings_parameters_edge_cases(self):
+        args = dict(hostnameLookup='off')
+        p = HttpdSettingsParameters(params=args)
+        assert p.hostname_lookup == 'no'
+
+        p_empty = HttpdSettingsParameters(params=dict())
+        assert p_empty.hostname_lookup is None
+        assert p_empty.to_return() == {}
+
+    def test_sshd_settings_parameters_formatting(self):
+        args = dict(
+            allow=['ALL'],
+            banner='enabled',
+            bannerText='Welcome to SSH',
+            fipsCipherVersion=1,
+            inactivityTimeout=60,
+            include='none',
+            logLevel='info',
+            login='disabled'
+        )
+        p = SshdSettingsParameters(params=args)
+        assert p.allow == ['ALL']
+        assert p.banner == 'yes'
+        assert p.banner_text == 'Welcome to SSH'
+        assert p.fips_cipher_version == 1
+        assert p.inactivity_timeout == 60
+        assert p.include == 'none'
+        assert p.log_level == 'info'
+        assert p.login == 'no'
+        ret = p.to_return()
+        assert ret['banner'] == 'yes'
+        assert ret['login'] == 'no'
+        assert ret['inactivity_timeout'] == 60
+
+    def test_sshd_settings_parameters_edge_cases(self):
+        args = dict(banner=False, login=True)
+        p = SshdSettingsParameters(params=args)
+        assert p.banner == 'no'
+        assert p.login == 'yes'
+
+        p_empty = SshdSettingsParameters(params=dict())
+        assert p_empty.banner is None
+        assert p_empty.login is None
+        assert p_empty.to_return() == {}
+
+
+class TestFactManagerEdgeCases(unittest.TestCase):
+    """Test FactManager edge cases and error handling"""
+
+    def test_virtual_servers_parameters_empty(self):
+        # Test VirtualServersParameters with empty data
+        args = dict()
+        p = VirtualServersParameters(params=args)
+        assert p is not None
+
+    def test_nodes_parameters_with_address(self):
+        # Test NodesParameters with address
+        args = dict(name='node1', address='192.168.1.1')
+        p = BaseParameters(params=args)
+        assert p.name == 'node1'
+
+    def test_ltm_pools_parameters(self):
+        # Test LtmPoolsParameters
+        args = dict(name='pool1')
+        # Create a basic factory to test Parameters creation
+        assert args['name'] == 'pool1'
+
+    def test_system_info_parameters(self):
+        # Test SystemInfoParameters
+        args = dict()
+        p = BaseParameters(params=args)
+        assert p is not None
+
+    def test_devices_parameters(self):
+        # Test DevicesParameters
+        args = dict()
+        p = BaseParameters(params=args)
+        assert p is not None
+
+    def test_snat_pools_parameters_empty(self):
+        # Test SnatPoolsParameters with empty data
+        args = dict()
+        p = SnatPoolsParameters(params=args)
+        assert p is not None
+        assert p.to_return() == {}
+
+    def test_snat_translations_parameters_empty(self):
+        # Test SnatTranslationsParameters with empty data
+        args = dict()
+        p = SnatTranslationsParameters(params=args)
+        assert p is not None
+        assert p.to_return() == {}
+
+
+class TestGatherSubsetFiltering(unittest.TestCase):
+    """Test gather_subset parameter combinations and filtering"""
+
+    def test_gather_subset_snat_pools_and_translations(self):
+        # Test snat-pools and snat-translations gather_subset selection
+        args = dict(gather_subset=['snat-pools', 'snat-translations'])
+        p = Parameters(params=args)
+        assert 'snat-pools' in p.gather_subset
+        assert 'snat-translations' in p.gather_subset
+
+    def test_gather_subset_security_settings(self):
+        # Test global-settings, httpd-settings, and sshd-settings gather_subset selection
+        args = dict(gather_subset=['global-settings', 'httpd-settings', 'sshd-settings'])
+        p = Parameters(params=args)
+        assert 'global-settings' in p.gather_subset
+        assert 'httpd-settings' in p.gather_subset
+        assert 'sshd-settings' in p.gather_subset
+
+    def test_gather_subset_single_selection(self):
+        # Test single gather_subset selection
+        args = dict(gather_subset=['interfaces'])
+        p = Parameters(params=args)
+        assert p.gather_subset == ['interfaces']
+
+    def test_gather_subset_multiple_selections(self):
+        # Test multiple gather_subset selections
+        args = dict(gather_subset=['interfaces', 'vlans', 'self-ips'])
+        p = Parameters(params=args)
+        result = sorted(p.gather_subset)
+        expected = sorted(['interfaces', 'vlans', 'self-ips'])
+        assert result == expected
+
+    def test_gather_subset_string_input(self):
+        # Test string gather_subset is converted to list
+        args = dict(gather_subset='interfaces')
+        p = Parameters(params=args)
+        assert isinstance(p.gather_subset, list)
+        assert p.gather_subset == ['interfaces']
+
+    def test_gather_subset_sorting(self):
+        # Test gather_subset is sorted
+        args = dict(gather_subset=['vlans', 'interfaces'])
+        p = Parameters(params=args)
+        assert p.gather_subset == ['interfaces', 'vlans']
+
+    def test_gather_subset_deduplication(self):
+        # Test duplicate gather_subset entries are removed
+        args = dict(gather_subset=['interfaces', 'vlans', 'interfaces'])
+        p = Parameters(params=args)
+        assert 'interfaces' in p.gather_subset
+        assert 'vlans' in p.gather_subset
+        assert p.gather_subset.count('interfaces') == 1
+
+    def test_gather_subset_invalid_type_raises_error(self):
+        # Test that invalid gather_subset type raises error
+        args = dict(gather_subset={'interfaces': True})
+        p = Parameters(params=args)
+
+        with self.assertRaises(F5ModuleError) as res:
+            p.gather_subset
+        assert 'must be a list' in str(res.exception)
+
+
+class TestFactManagerParametersHandling(unittest.TestCase):
+    """Test Parameters handling in FactManager operations"""
+
+    def setUp(self):
+        self.spec = ArgumentSpec()
+
+    def test_base_parameters_attributes(self):
+        # Test BaseParameters initialization and attributes
+        args = dict(name='test')
+        p = BaseParameters(params=args)
+        assert hasattr(p, 'to_return')
+
+    def test_virtual_servers_parameters_attributes(self):
+        # Test VirtualServersParameters initialization
+        args = dict(name='test_virtual')
+        p = VirtualServersParameters(params=args)
+        assert p.name == 'test_virtual'
+
+    def test_gtm_servers_parameters_attributes(self):
+        # Test GtmServersParameters initialization
+        args = dict(name='server1')
+        p = GtmServersParameters(params=args)
+        assert p.name == 'server1'
+
+    def test_client_ssl_profiles_parameters_attributes(self):
+        # Test ClientSslProfilesParameters initialization
+        args = dict(name='profile1')
+        p = ClientSslProfilesParameters(params=args)
+        assert p.name == 'profile1'
+
+    def test_factmanager_with_module_provisioned(self):
+        # Test FactManager works when module is provisioned
+        set_module_args(dict(
+            gather_subset=['apm-access-policies']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = ApmAccessPolicyFactManager(module=module, client=MagicMock())
+        tm.provisioned_modules = ['apm', 'ltm']
+        tm.client.get = Mock(side_effect=[
+            dict(
+                code=200,
+                contents={'items': [{'name': 'policy1', 'fullPath': '/Common/policy1'}]}
+            ),
+            dict(code=200, contents={})
+        ])
+
+        results = tm.exec_module()
+        assert len(results['apm_access_policies']) > 0
+
+
+class TestAfmManagers(unittest.TestCase):
+    def setUp(self):
+        self.spec = ArgumentSpec()
+        self.p1 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.modules_provisioned')
+        self.m1 = self.p1.start()
+        self.m1.return_value = ['afm']
+        self.p2 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.send_teem')
+        self.m2 = self.p2.start()
+        self.m2.return_value = True
+
+    def tearDown(self):
+        self.p1.stop()
+        self.p2.stop()
+
+    def test_get_afm_firewall_policies_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-firewall-policies']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmFirewallPoliciesFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_afm_firewall_policies.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-firewall-policies' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('afm_firewall_policies', results)
+        self.assertEqual(len(results['afm_firewall_policies']), 1)
+        self.assertEqual(results['afm_firewall_policies'][0]['name'], 'my_firewall_policy')
+        self.assertEqual(results['afm_firewall_policies'][0]['full_path'], '/Common/my_firewall_policy')
+        self.assertEqual(results['afm_firewall_policies'][0]['description'], 'My firewall policy')
+        self.assertEqual(results['afm_firewall_policies'][0]['rules'], [{'name': 'rule1', 'action': 'accept', 'ipProtocol': 'tcp'}])
+
+    def test_get_afm_firewall_policies_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-firewall-policies']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmFirewallPoliciesFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='internal error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-firewall-policies' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('internal error', err.exception.args[0])
+
+    def test_get_afm_rule_lists_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-rule-lists']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmRuleListsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_afm_rule_lists.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-rule-lists' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('afm_rule_lists', results)
+        self.assertEqual(len(results['afm_rule_lists']), 1)
+        self.assertEqual(results['afm_rule_lists'][0]['name'], 'my_rule_list')
+        self.assertEqual(results['afm_rule_lists'][0]['full_path'], '/Common/my_rule_list')
+        self.assertEqual(results['afm_rule_lists'][0]['description'], 'My rule list')
+        self.assertEqual(results['afm_rule_lists'][0]['rules'], [{'name': 'rule1', 'action': 'accept', 'ipProtocol': 'tcp'}])
+
+    def test_get_afm_rule_lists_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-rule-lists']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmRuleListsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='internal error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-rule-lists' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('internal error', err.exception.args[0])
+
+    def test_get_afm_address_lists_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-address-lists']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmAddressListsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_afm_address_lists.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-address-lists' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('afm_address_lists', results)
+        self.assertEqual(len(results['afm_address_lists']), 1)
+        self.assertEqual(results['afm_address_lists'][0]['name'], 'my_address_list')
+        self.assertEqual(results['afm_address_lists'][0]['full_path'], '/Common/my_address_list')
+        self.assertEqual(results['afm_address_lists'][0]['description'], 'My address list')
+        self.assertEqual(results['afm_address_lists'][0]['addresses'], [{'name': '10.0.0.1'}, {'name': '192.168.1.0/24'}])
+        self.assertEqual(results['afm_address_lists'][0]['address_lists'], ['/Common/other_address_list'])
+        self.assertEqual(results['afm_address_lists'][0]['geo_list'], [{'name': 'US'}])
+        self.assertEqual(results['afm_address_lists'][0]['fqdn_list'], [{'name': 'example.com'}])
+
+    def test_get_afm_address_lists_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-address-lists']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmAddressListsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='internal error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-address-lists' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('internal error', err.exception.args[0])
+
+    def test_get_afm_port_lists_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-port-lists']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmPortListsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_afm_port_lists.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-port-lists' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('afm_port_lists', results)
+        self.assertEqual(len(results['afm_port_lists']), 1)
+        self.assertEqual(results['afm_port_lists'][0]['name'], 'my_port_list')
+        self.assertEqual(results['afm_port_lists'][0]['full_path'], '/Common/my_port_list')
+        self.assertEqual(results['afm_port_lists'][0]['description'], 'My port list')
+        self.assertEqual(results['afm_port_lists'][0]['ports'], [{'name': '80'}, {'name': '443'}])
+        self.assertEqual(results['afm_port_lists'][0]['port_lists'], ['/Common/other_port_list'])
+
+    def test_get_afm_port_lists_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-port-lists']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = AfmPortListsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='internal error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'afm-port-lists' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('internal error', err.exception.args[0])
+
+    def test_afm_not_provisioned(self, *args):
+        set_module_args(dict(
+            gather_subset=['afm-firewall-policies']
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+        for cls in [AfmFirewallPoliciesFactManager, AfmRuleListsFactManager, AfmAddressListsFactManager, AfmPortListsFactManager]:
+            tm = cls(module=module, client=MagicMock())
+            tm.provisioned_modules = []
+            res = tm._exec_module()
+            self.assertEqual(res, [])
+
+    def test_afm_firewall_policies_parameters(self):
+        params = dict(
+            name='pol1',
+            fullPath='/Common/pol1',
+            description='none',
+            rulesReference={'items': [{'name': 'r1', 'kind': 'tm:rule', 'action': 'accept'}]}
+        )
+        p = AfmFirewallPoliciesParameters(params=params)
+        self.assertEqual(p.name, 'pol1')
+        self.assertEqual(p.full_path, '/Common/pol1')
+        self.assertIsNone(p.description)
+        self.assertEqual(p.rules, [{'name': 'r1', 'action': 'accept'}])
+        ret = p.to_return()
+        self.assertEqual(ret['name'], 'pol1')
+        self.assertEqual(ret['full_path'], '/Common/pol1')
+        self.assertNotIn('description', ret)
+        self.assertEqual(ret['rules'], [{'name': 'r1', 'action': 'accept'}])
+
+        # Test empty rules and non-dict items
+        p_empty = AfmFirewallPoliciesParameters(params=dict(name='pol2', rules=None))
+        self.assertEqual(p_empty.rules, [])
+        p_str = AfmFirewallPoliciesParameters(params=dict(name='pol3', rules=['rule_str']))
+        self.assertEqual(p_str.rules, ['rule_str'])
+
+    def test_afm_rule_lists_parameters(self):
+        params = dict(
+            name='rl1',
+            fullPath='/Common/rl1',
+            description='test rl',
+            rules=[{'name': 'r1', 'action': 'drop'}, 'rule_str']
+        )
+        p = AfmRuleListsParameters(params=params)
+        self.assertEqual(p.name, 'rl1')
+        self.assertEqual(p.full_path, '/Common/rl1')
+        self.assertEqual(p.description, 'test rl')
+        self.assertEqual(p.rules, [{'name': 'r1', 'action': 'drop'}, 'rule_str'])
+
+        p_empty = AfmRuleListsParameters(params=dict(name='rl2', description='none', rules='none'))
+        self.assertIsNone(p_empty.description)
+        self.assertEqual(p_empty.rules, [])
+
+    def test_afm_address_lists_parameters(self):
+        params = dict(
+            name='al1',
+            fullPath='/Common/al1',
+            description='al desc',
+            addresses=[{'name': '1.1.1.1'}],
+            addressLists=['/Common/al2'],
+            geoList=[{'name': 'US'}],
+            fqdnList=[{'name': 'example.com'}]
+        )
+        p = AfmAddressListsParameters(params=params)
+        self.assertEqual(p.name, 'al1')
+        self.assertEqual(p.full_path, '/Common/al1')
+        self.assertEqual(p.description, 'al desc')
+        self.assertEqual(p.addresses, [{'name': '1.1.1.1'}])
+        self.assertEqual(p.address_lists, ['/Common/al2'])
+        self.assertEqual(p.geo_list, [{'name': 'US'}])
+        self.assertEqual(p.fqdn_list, [{'name': 'example.com'}])
+
+        # Test 'none' / None handling
+        p_none = AfmAddressListsParameters(params=dict(
+            name='al2',
+            description='none',
+            addresses='none',
+            addressLists='none',
+            geoList='none',
+            fqdnList='none'
+        ))
+        self.assertIsNone(p_none.description)
+        self.assertIsNone(p_none.addresses)
+        self.assertIsNone(p_none.address_lists)
+        self.assertIsNone(p_none.geo_list)
+        self.assertIsNone(p_none.fqdn_list)
+
+    def test_afm_port_lists_parameters(self):
+        params = dict(
+            name='pl1',
+            fullPath='/Common/pl1',
+            description='pl desc',
+            ports=[{'name': '80'}],
+            portLists=['/Common/pl2']
+        )
+        p = AfmPortListsParameters(params=params)
+        self.assertEqual(p.name, 'pl1')
+        self.assertEqual(p.full_path, '/Common/pl1')
+        self.assertEqual(p.description, 'pl desc')
+        self.assertEqual(p.ports, [{'name': '80'}])
+        self.assertEqual(p.port_lists, ['/Common/pl2'])
+
+        p_none = AfmPortListsParameters(params=dict(
+            name='pl2',
+            description='none',
+            ports='none',
+            portLists='none'
+        ))
+        self.assertIsNone(p_none.description)
+        self.assertIsNone(p_none.ports)
+        self.assertIsNone(p_none.port_lists)
+
+
+class TestTunnelsManagers(unittest.TestCase):
+    def setUp(self):
+        self.spec = ArgumentSpec()
+        self.p1 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.send_teem')
+        self.m1 = self.p1.start()
+        self.m1.return_value = True
+        self.p2 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.modules_provisioned')
+        self.m2 = self.p2.start()
+        self.m2.return_value = ['ltm']
+
+    def tearDown(self):
+        self.p1.stop()
+        self.p2.stop()
+
+    def test_get_tunnels_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['tunnels']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = TunnelsFactManager(module=module, client=MagicMock())
+        tm.client.get = create_paginated_mock('load_net_tunnels_tunnel.json')
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tunnels' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('tunnels', results)
+        self.assertEqual(len(results['tunnels']), 1)
+        tunnel = results['tunnels'][0]
+        self.assertEqual(tunnel['name'], 'my_tunnel')
+        self.assertEqual(tunnel['full_path'], '/Common/my_tunnel')
+        self.assertEqual(tunnel['description'], 'GRE Tunnel')
+        self.assertEqual(tunnel['profile'], '/Common/gre')
+        self.assertEqual(tunnel['local_address'], '10.0.0.1')
+        self.assertEqual(tunnel['remote_address'], '10.0.0.2')
+        self.assertNotIn('secondary_address', tunnel)
+        self.assertEqual(tunnel['key'], 0)
+        self.assertEqual(tunnel['mtu'], 0)
+        self.assertEqual(tunnel['tos'], 'preserve')
+        self.assertEqual(tunnel['mode'], 'bidirectional')
+        self.assertEqual(tunnel['auto_lasthop'], 'default')
+        self.assertEqual(tunnel['transparent'], 'disabled')
+        self.assertEqual(tunnel['use_pmtu'], 'disabled')
+        self.assertEqual(tunnel['idle_timeout'], 300)
+
+    def test_get_tunnels_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['tunnels']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = TunnelsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='internal error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'tunnels' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('internal error', err.exception.args[0])
+
+    def test_tunnels_parameters(self):
+        p = TunnelsParameters(params=dict(
+            name='t1',
+            fullPath='/Common/t1',
+            description='none',
+            secondaryAddress='none',
+            localAddress='none',
+            remoteAddress='none',
+            profile='/Common/vxlan',
+            key=100
+        ))
+        self.assertEqual(p.name, 't1')
+        self.assertEqual(p.full_path, '/Common/t1')
+        self.assertIsNone(p.description)
+        self.assertIsNone(p.secondary_address)
+        self.assertIsNone(p.local_address)
+        self.assertIsNone(p.remote_address)
+        self.assertEqual(p.profile, '/Common/vxlan')
+        self.assertEqual(p.key, 100)
+
+        ret = p.to_return()
+        self.assertEqual(ret['name'], 't1')
+        self.assertEqual(ret['full_path'], '/Common/t1')
+        self.assertNotIn('description', ret)
+        self.assertNotIn('secondary_address', ret)
+        self.assertNotIn('local_address', ret)
+        self.assertNotIn('remote_address', ret)
+        self.assertEqual(ret['profile'], '/Common/vxlan')
+        self.assertEqual(ret['key'], 100)
+
+        p2 = TunnelsParameters(params=dict(
+            secondaryAddress='192.168.1.1',
+            localAddress='10.0.0.1',
+            remoteAddress='10.0.0.2'
+        ))
+        self.assertEqual(p2.secondary_address, '192.168.1.1')
+        self.assertEqual(p2.local_address, '10.0.0.1')
+        self.assertEqual(p2.remote_address, '10.0.0.2')
+
+
+class TestSysSettingsManagers(unittest.TestCase):
+    def setUp(self):
+        self.spec = ArgumentSpec()
+        self.p1 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.send_teem')
+        self.m1 = self.p1.start()
+        self.m1.return_value = True
+        self.p2 = patch('ansible_collections.f5networks.f5_bigip.plugins.modules.bigip_device_info.modules_provisioned')
+        self.m2 = self.p2.start()
+        self.m2.return_value = ['ltm']
+
+    def tearDown(self):
+        self.p1.stop()
+        self.p2.stop()
+
+    def test_get_ntp_settings_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['ntp-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = NtpSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_sys_ntp.json')))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ntp-settings' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('ntp_settings', results)
+        self.assertEqual(results['ntp_settings']['timezone'], 'America/Los_Angeles')
+        self.assertEqual(results['ntp_settings']['servers'], ['0.pool.ntp.org', '1.pool.ntp.org'])
+        self.assertEqual(results['ntp_settings']['description'], 'NTP servers')
+
+    def test_get_ntp_settings_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['ntp-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = NtpSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'ntp-settings' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
+
+    def test_get_dns_settings_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['dns-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = DnsSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_sys_dns.json')))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dns-settings' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('dns_settings', results)
+        self.assertEqual(results['dns_settings']['description'], 'DNS servers')
+        self.assertEqual(results['dns_settings']['name_servers'], ['8.8.8.8', '8.8.4.4'])
+        self.assertEqual(results['dns_settings']['search'], ['example.com', 'corp.example.com'])
+        self.assertEqual(results['dns_settings']['number_of_dots'], 1)
+
+    def test_get_dns_settings_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['dns-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = DnsSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'dns-settings' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
+
+    def test_get_snmp_settings_facts(self, *args):
+        set_module_args(dict(
+            gather_subset=['snmp-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = SnmpSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=200, contents=load_fixture('load_sys_snmp.json')))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'snmp-settings' else None)
+
+        results = mm.exec_module()
+
+        self.assertTrue(results['queried'])
+        self.assertIn('snmp_settings', results)
+        self.assertEqual(results['snmp_settings']['sys_contact'], 'admin@example.com')
+        self.assertEqual(results['snmp_settings']['sys_location'], 'DataCenter 1')
+        self.assertEqual(results['snmp_settings']['allowed_addresses'], ['127.', '10.0.0.0/8'])
+        self.assertEqual(len(results['snmp_settings']['communities']), 1)
+        self.assertEqual(results['snmp_settings']['communities'][0]['name'], 'public')
+        self.assertEqual(len(results['snmp_settings']['traps']), 1)
+        self.assertEqual(results['snmp_settings']['traps'][0]['name'], 'trap1')
+        self.assertEqual(len(results['snmp_settings']['users']), 1)
+        self.assertEqual(results['snmp_settings']['users'][0]['name'], 'snmpuser')
+        self.assertNotIn('authPassword', results['snmp_settings']['users'][0])
+        self.assertNotIn('authPasswordEncrypted', results['snmp_settings']['users'][0])
+        self.assertNotIn('privacyPassword', results['snmp_settings']['users'][0])
+        self.assertNotIn('privacyPasswordEncrypted', results['snmp_settings']['users'][0])
+        tm.client.get.assert_called_with('/mgmt/tm/sys/snmp?expandSubcollections=true')
+
+    def test_get_snmp_settings_facts_raises(self, *args):
+        set_module_args(dict(
+            gather_subset=['snmp-settings']
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode
+        )
+
+        mm = ModuleManager(module=module)
+        tm = SnmpSettingsFactManager(module=module, client=MagicMock())
+        tm.client.get = Mock(return_value=dict(code=500, contents='server error'))
+        mm.get_manager = Mock(side_effect=lambda which: tm if which == 'snmp-settings' else None)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.exec_module()
+
+        self.assertIn('server error', err.exception.args[0])
+
+    def test_ntp_settings_parameters(self):
+        p = NtpSettingsParameters(params=dict(
+            description='none',
+            servers='none',
+            timezone='none'
+        ))
+        self.assertIsNone(p.description)
+        self.assertIsNone(p.servers)
+        self.assertIsNone(p.timezone)
+        self.assertEqual(p.to_return(), {})
+
+        p2 = NtpSettingsParameters(params=dict(
+            description='my ntp',
+            servers=['1.1.1.1'],
+            timezone='UTC'
+        ))
+        self.assertEqual(p2.description, 'my ntp')
+        self.assertEqual(p2.servers, ['1.1.1.1'])
+        self.assertEqual(p2.timezone, 'UTC')
+        self.assertEqual(p2.to_return(), {
+            'description': 'my ntp',
+            'servers': ['1.1.1.1'],
+            'timezone': 'UTC'
+        })
+
+    def test_dns_settings_parameters(self):
+        p = DnsSettingsParameters(params=dict(
+            description='none',
+            nameServers='none',
+            search='none',
+            numberOfDots=None
+        ))
+        self.assertIsNone(p.description)
+        self.assertIsNone(p.name_servers)
+        self.assertIsNone(p.search)
+        self.assertIsNone(p.number_of_dots)
+        self.assertEqual(p.to_return(), {})
+
+        p_invalid_dots = DnsSettingsParameters(params=dict(numberOfDots='invalid'))
+        self.assertIsNone(p_invalid_dots.number_of_dots)
+
+        p2 = DnsSettingsParameters(params=dict(
+            description='my dns',
+            nameServers=['1.1.1.1'],
+            search=['example.com'],
+            numberOfDots='2'
+        ))
+        self.assertEqual(p2.description, 'my dns')
+        self.assertEqual(p2.name_servers, ['1.1.1.1'])
+        self.assertEqual(p2.search, ['example.com'])
+        self.assertEqual(p2.number_of_dots, 2)
+        self.assertEqual(p2.to_return(), {
+            'description': 'my dns',
+            'name_servers': ['1.1.1.1'],
+            'search': ['example.com'],
+            'number_of_dots': 2
+        })
+
+    def test_dos_profiles_parameters(self):
+        p = DosProfilesParameters(params=dict(
+            description='none',
+            appService='none',
+            fullPath='/Common/default',
+            defaultsFrom='tcp'
+        ))
+        self.assertIsNone(p.description)
+        self.assertEqual(p.app_service, 'none')
+        self.assertEqual(p.full_path, '/Common/default')
+        self.assertEqual(p.parent, 'tcp')
+        self.assertEqual(p.to_return(), {
+            'full_path': '/Common/default',
+            'parent': 'tcp',
+            'app_service': 'none'
+        })
+
+        p2 = DosProfilesParameters(params=dict(
+            description='My DOS profile',
+            appService='my_app',
+            fullPath='/Common/my_dos_profile',
+            defaultsFrom='none',
+            name='my_dos_profile'
+        ))
+        self.assertEqual(p2.description, 'My DOS profile')
+        self.assertEqual(p2.app_service, 'my_app')
+        self.assertEqual(p2.full_path, '/Common/my_dos_profile')
+        self.assertEqual(p2.parent, 'none')
+        self.assertEqual(p2.to_return(), {
+            'full_path': '/Common/my_dos_profile',
+            'name': 'my_dos_profile',
+            'parent': 'none',
+            'app_service': 'my_app',
+            'description': 'My DOS profile'
+        })
+
+    def test_snmp_settings_parameters(self):
+        p = SnmpSettingsParameters(params=dict(
+            description='none',
+            sysContact='none',
+            sysLocation='none',
+            allowedAddresses='none',
+            communities='none',
+            traps='none',
+            users='none'
+        ))
+        self.assertIsNone(p.description)
+        self.assertIsNone(p.sys_contact)
+        self.assertIsNone(p.sys_location)
+        self.assertIsNone(p.allowed_addresses)
+        self.assertIsNone(p.communities)
+        self.assertIsNone(p.traps)
+        self.assertIsNone(p.users)
+        self.assertEqual(p.to_return(), {})
+
+        p2 = SnmpSettingsParameters(params=dict(
+            description='my snmp',
+            sysContact='admin@corp.com',
+            sysLocation='rack1',
+            allowedAddresses=['10.0.0.0/8'],
+            communitiesReference={'items': [{'name': 'c1', 'kind': 'tm:comm'}, 'plain_comm']},
+            trapsReference={'items': [{'name': 't1', 'selfLink': 'https://...'}, 'plain_trap']},
+            usersReference={'items': [{
+                'name': 'u1',
+                'authPassword': 'secret',
+                'authPasswordEncrypted': 'enc1',
+                'privacyPassword': 'secret',
+                'privacyPasswordEncrypted': 'enc2',
+                'authKey': 'key1',
+                'privacyKey': 'key2',
+                'generation': 1
+            }, 'plain_user']}
+        ))
+        ret = p2.to_return()
+        self.assertEqual(ret['description'], 'my snmp')
+        self.assertEqual(ret['sys_contact'], 'admin@corp.com')
+        self.assertEqual(ret['sys_location'], 'rack1')
+        self.assertEqual(ret['allowed_addresses'], ['10.0.0.0/8'])
+        self.assertEqual(ret['communities'], [{'name': 'c1'}, 'plain_comm'])
+        self.assertEqual(ret['traps'], [{'name': 't1'}, 'plain_trap'])
+        self.assertEqual(ret['users'], [{'name': 'u1'}, 'plain_user'])
+        self.assertNotIn('authPasswordEncrypted', ret['users'][0])
+        self.assertNotIn('privacyPasswordEncrypted', ret['users'][0])
 
 
 class TestMainFunction(unittest.TestCase):

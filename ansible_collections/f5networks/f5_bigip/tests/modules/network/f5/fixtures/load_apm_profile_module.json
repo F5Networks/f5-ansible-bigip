@@ -1,0 +1,59 @@
+{
+  "kind": "tm:apm:profile:access:accessstate",
+  "name": "my_profile",
+  "partition": "Common",
+  "fullPath": "/Common/my_profile",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/profile/access/~Common~my_profile?ver=17.5.1.3",
+  "acceptLanguages": [
+    "en",
+    "de"
+  ],
+  "accessPolicy": "/Common/my_profile",
+  "accessPolicyReference": {
+    "link": "https://localhost/mgmt/tm/apm/policy/access-policy/~Common~my_profile?ver=17.5.1.3"
+  },
+  "accessPolicyTimeout": 600,
+  "defaultLanguage": "en",
+  "defaultsFrom": "/Common/access",
+  "defaultsFromReference": {
+    "link": "https://localhost/mgmt/tm/apm/profile/access/~Common~access?ver=17.5.1.3"
+  },
+  "domainMode": "single-domain",
+  "enforcePolicy": "true",
+  "httponlyCookie": "true",
+  "inactivityTimeout": 1800,
+  "logoutUriInclude": [
+    "/logout.html",
+    "/signout"
+  ],
+  "logoutUriTimeout": 10,
+  "maxConcurrentSessions": 2,
+  "maxConcurrentUsers": 500,
+  "maxFailureDelay": 5,
+  "maxInProgressSessions": 128,
+  "maxSessionTimeout": 28800,
+  "minFailureDelay": 2,
+  "persistentCookie": "false",
+  "restrictToSingleClientIp": "true",
+  "samesiteCookie": "true",
+  "samesiteCookieAttrValue": "lax",
+  "scope": "profile",
+  "secureCookie": "true",
+  "ssoName": "/Common/my_sso",
+  "ssoNameReference": {
+    "link": "https://localhost/mgmt/tm/apm/sso/http-basic/~Common~my_sso?ver=17.5.1.3"
+  },
+  "type": "all",
+  "useHttp_503OnError": "false",
+  "userIdentityMethod": "http",
+  "webtopRedirectOnRootUri": "true",
+  "logSettings": [
+    "/Common/default-log-setting"
+  ],
+  "logSettingsReference": [
+    {
+      "link": "https://localhost/mgmt/tm/apm/log-setting/~Common~default-log-setting?ver=17.5.1.3"
+    }
+  ]
+}

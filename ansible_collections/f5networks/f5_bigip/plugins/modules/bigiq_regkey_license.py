@@ -105,6 +105,9 @@ from ..module_utils.common import (
     F5ModuleError, AnsibleF5Parameters
 )
 
+# Each wait polls once a second, so this is the longest a wait can take in seconds.
+MAX_WAIT_ATTEMPTS = 60
+
 
 class Parameters(AnsibleF5Parameters):
     api_map = {
@@ -325,7 +328,7 @@ class ModuleManager(object):
         if response['code'] not in [200, 201, 202]:
             raise F5ModuleError(response['contents'])
 
-        for x in range(60):
+        for x in range(MAX_WAIT_ATTEMPTS):
             resource = self.read_current_from_device()
             if resource.status == 'READY':
                 break
@@ -343,10 +346,16 @@ class ModuleManager(object):
                 if response['code'] not in [200, 201, 202]:
                     raise F5ModuleError(response['contents'])
 
-            elif resource.status == 'ACTIVATION_FAILED':
-                raise F5ModuleError(str(resource.message))
+            elif resource.status.startswith('ACTIVATION_FAILED'):
+                raise F5ModuleError(str(resource.message or resource.status))
 
             time.sleep(1)
+        else:
+            raise F5ModuleError(
+                "Timed out after {0} seconds waiting for the license activation to complete.".format(
+                    MAX_WAIT_ATTEMPTS
+                )
+            )
 
     def update_on_device(self):
         params = self.changes.api_params()

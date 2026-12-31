@@ -304,3 +304,128 @@ class TestManager(unittest.TestCase):
             mm.create_on_device()
 
         self.assertIn('service not available', err7.exception.args[0])
+
+    def _manager(self, state='present'):
+        set_module_args(dict(
+            license_key='XXXX-XXXX-XXXX-XXXX-XXXX',
+            accept_eula=True,
+            state=state
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        return ModuleManager(module=module)
+
+    def test_initial_activation_failed_status_error(self, *args):
+        mm = self._manager()
+        mm.client.get.return_value = {
+            'code': 200,
+            'contents': {'status': 'ACTIVATION_FAILED_OFFERING', 'message': 'offering failed'}
+        }
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.wait_for_initial_license_activation()
+
+        self.assertIn('offering failed', err.exception.args[0])
+
+    def test_initial_activation_failed_status_without_message_error(self, *args):
+        mm = self._manager()
+        mm.client.get.return_value = {'code': 200, 'contents': {'status': 'ACTIVATION_FAILED'}}
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.wait_for_initial_license_activation()
+
+        self.assertIn('ACTIVATION_FAILED', err.exception.args[0])
+
+    def test_utility_activation_failed_status_error(self, *args):
+        mm = self._manager()
+        mm.client.get.return_value = {
+            'code': 200,
+            'contents': {'status': 'ACTIVATION_FAILED_OFFERING', 'message': 'offering failed'}
+        }
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.wait_for_utility_license_activation()
+
+        self.assertIn('offering failed', err.exception.args[0])
+
+    @patch.object(bigiq_utility_license, 'MAX_WAIT_ATTEMPTS', 5)
+    def test_initial_activation_timeout(self, *args):
+        mm = self._manager()
+        mm.client.get.return_value = {'code': 200, 'contents': {'status': 'ACTIVATING_AUTOMATIC_OFFERINGS'}}
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.wait_for_initial_license_activation()
+
+        self.assertIn('Timed out after 5 seconds', err.exception.args[0])
+        self.assertEqual(mm.client.get.call_count, 5)
+
+    @patch.object(bigiq_utility_license, 'MAX_WAIT_ATTEMPTS', 5)
+    def test_utility_activation_timeout(self, *args):
+        mm = self._manager()
+        mm.client.get.return_value = {'code': 200, 'contents': {'status': 'ACTIVATING_AUTOMATIC_OFFERINGS'}}
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.wait_for_utility_license_activation()
+
+        self.assertIn('Timed out after 5 seconds', err.exception.args[0])
+        self.assertEqual(mm.client.get.call_count, 5)
+
+    @patch.object(bigiq_utility_license, 'MAX_WAIT_ATTEMPTS', 5)
+    def test_wait_for_removal_timeout(self, *args):
+        mm = self._manager(state='absent')
+        mm.exists = Mock(return_value=True)
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.wait_for_removal()
+
+        self.assertIn('Timed out after 5 seconds', err.exception.args[0])
+
+    @patch.object(bigiq_utility_license, 'MAX_WAIT_ATTEMPTS', 5)
+    def test_wait_for_removal_succeeds_on_last_attempt(self, *args):
+        mm = self._manager(state='absent')
+        mm.exists = Mock(side_effect=[True, True, False, False, False])
+
+        mm.wait_for_removal()
+
+        self.assertEqual(mm.exists.call_count, 5)
+
+    @patch.object(bigiq_utility_license, 'MAX_WAIT_ATTEMPTS', 5)
+    def test_initial_activation_succeeds_on_last_attempt(self, *args):
+        mm = self._manager()
+        mm.client.get.side_effect = [
+            {'code': 200, 'contents': {'status': 'ACTIVATING_AUTOMATIC_OFFERINGS'}},
+            {'code': 200, 'contents': {'status': 'ACTIVATING_AUTOMATIC_OFFERINGS'}},
+            {'code': 200, 'contents': {'status': 'READY'}},
+            {'code': 200, 'contents': {'status': 'READY'}},
+            {'code': 200, 'contents': {'status': 'READY'}},
+        ]
+
+        mm.wait_for_initial_license_activation()
+
+        self.assertEqual(mm.client.get.call_count, 5)
+
+    @patch.object(bigiq_utility_license, 'MAX_WAIT_ATTEMPTS', 5)
+    def test_utility_activation_succeeds_on_last_attempt(self, *args):
+        mm = self._manager()
+        mm.client.get.side_effect = [
+            {'code': 200, 'contents': {'status': 'ACTIVATING_AUTOMATIC_OFFERINGS'}},
+            {'code': 200, 'contents': {'status': 'ACTIVATING_AUTOMATIC_OFFERINGS'}},
+            {'code': 200, 'contents': {'status': 'READY'}},
+            {'code': 200, 'contents': {'status': 'READY'}},
+            {'code': 200, 'contents': {'status': 'READY'}},
+        ]
+
+        mm.wait_for_utility_license_activation()
+
+        self.assertEqual(mm.client.get.call_count, 5)
+
+    def test_wait_for_removal_success(self, *args):
+        mm = self._manager(state='absent')
+        mm.exists = Mock(side_effect=[True, False, False, False])
+
+        mm.wait_for_removal()
+
+        self.assertEqual(mm.exists.call_count, 4)

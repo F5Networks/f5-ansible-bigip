@@ -393,7 +393,6 @@ from datetime import datetime
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible.module_utils.connection import Connection
-from ansible.module_utils.six import string_types
 
 from ..module_utils.client import F5Client, send_teem
 from ..module_utils.common import (
@@ -430,7 +429,7 @@ class ModuleParameters(Parameters):
     def content(self):
         if self._values['content'] is None:
             return None
-        if isinstance(self._values['content'], string_types):
+        if isinstance(self._values['content'], str):
             return json.loads(self._values['content'] or 'null')
         else:
             return self._values['content']
@@ -438,7 +437,9 @@ class ModuleParameters(Parameters):
     @property
     def timeout(self):
         divisor = 10
-        timeout = self._values['timeout']
+        timeout = self._values.get('timeout', None)
+        if timeout is None:
+            timeout = 300
         if timeout < 10 or timeout > 1800:
             raise F5ModuleError(
                 "Timeout value must be between 10 and 1800 seconds."

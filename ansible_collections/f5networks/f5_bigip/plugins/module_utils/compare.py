@@ -5,7 +5,6 @@
 
 from __future__ import absolute_import, division, print_function
 __metaclass__ = type
-from ansible.module_utils.six import iteritems
 
 
 def cmp_simple_list(want, have, cmp_order=False):
@@ -67,15 +66,39 @@ def compare_complex_list(want, have):
     w = []
     h = []
     for x in want:
-        tmp = [(str(k), str(recursive_sort(v))) for k, v in iteritems(x)]
+        tmp = [(str(k), str(recursive_sort(v))) for k, v in x.items()]
         w += tmp
     for x in have:
-        tmp = [(str(k), str(recursive_sort(v))) for k, v in iteritems(x)]
+        tmp = [(str(k), str(recursive_sort(v))) for k, v in x.items()]
         h += tmp
     if set(w) == set(h):
         return None
     else:
         return want
+
+
+def compare_complex_list_ordered(want, have):
+    """Performs an order-sensitive complex list comparison.
+
+    Unlike compare_complex_list, list ordering is preserved so that
+    reordering elements (e.g. iRules) is detected as a change.
+
+    Args:
+        want (list): List of dictionaries to compare with second parameter.
+        have (list): List of dictionaries to compare with first parameter.
+
+    Returns:
+        list or None:
+    """
+    if want == [] and have is None:
+        return None
+    if want is None:
+        return None
+    if have is None:
+        return want
+    if want != have:
+        return want
+    return None
 
 
 def compare_dictionary(want, have):
@@ -94,8 +117,8 @@ def compare_dictionary(want, have):
         return None
     if have is None:
         return want
-    w = [(str(k), str(v)) for k, v in iteritems(want)]
-    h = [(str(k), str(v)) for k, v in iteritems(have)]
+    w = [(str(k), str(v)) for k, v in want.items()]
+    h = [(str(k), str(v)) for k, v in have.items()]
     if set(w) == set(h):
         return None
     else:

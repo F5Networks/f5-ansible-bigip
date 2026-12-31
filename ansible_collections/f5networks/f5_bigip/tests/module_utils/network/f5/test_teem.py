@@ -16,8 +16,8 @@ from unittest import TestCase
 
 from ansible.playbook.play_context import PlayContext
 from ansible.plugins.loader import connection_loader
-from ansible.module_utils.six import StringIO
-from ansible.module_utils.six.moves.urllib.error import HTTPError
+from io import StringIO
+from urllib.error import HTTPError
 
 from ansible_collections.f5networks.f5_bigip.plugins.module_utils.client import F5Client
 from ansible_collections.f5networks.f5_bigip.plugins.module_utils.constants import TEEM_KEY

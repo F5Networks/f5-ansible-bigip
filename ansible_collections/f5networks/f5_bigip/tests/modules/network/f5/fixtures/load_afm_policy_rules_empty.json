@@ -1,0 +1,4 @@
+{
+  "kind": "tm:security:firewall:policy:rules:rulescollectionstate",
+  "selfLink": "https://localhost/mgmt/tm/security/firewall/policy/~Common~empty_policy/rules?ver=17.5.1.3"
+}

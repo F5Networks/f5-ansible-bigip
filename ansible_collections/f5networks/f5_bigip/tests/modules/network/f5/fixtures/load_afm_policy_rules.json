@@ -1,0 +1,73 @@
+{
+  "kind": "tm:security:firewall:policy:rules:rulescollectionstate",
+  "selfLink": "https://localhost/mgmt/tm/security/firewall/policy/~Common~my_policy/rules?ver=17.5.1.3",
+  "items": [
+    {
+      "kind": "tm:security:firewall:policy:rules:rulesstate",
+      "name": "allow_web",
+      "fullPath": "allow_web",
+      "generation": 1,
+      "action": "accept",
+      "description": "Allow web traffic",
+      "ipProtocol": "tcp",
+      "log": "yes",
+      "status": "enabled",
+      "destination": {
+        "ports": [
+          {
+            "name": "80"
+          },
+          {
+            "name": "443"
+          }
+        ]
+      },
+      "source": {
+        "addresses": [
+          {
+            "name": "10.1.1.0/24"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "tm:security:firewall:policy:rules:rulesstate",
+      "name": "block_bad",
+      "fullPath": "block_bad",
+      "generation": 1,
+      "action": "drop",
+      "ipProtocol": "any",
+      "log": "no",
+      "status": "enabled",
+      "source": {
+        "addressLists": [
+          {
+            "name": "bad_hosts",
+            "partition": "Common",
+            "nameReference": {
+              "link": "https://localhost/mgmt/tm/net/address-list/~Common~bad_hosts?ver=17.5.1.3"
+            }
+          }
+        ],
+        "vlans": [
+          "/Common/external"
+        ]
+      }
+    },
+    {
+      "kind": "tm:security:firewall:policy:rules:rulesstate",
+      "name": "allow_dns",
+      "fullPath": "allow_dns",
+      "generation": 1,
+      "action": "accept",
+      "ipProtocol": "udp",
+      "destination": {
+        "ports": [
+          {
+            "name": "53"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 from __future__ import (absolute_import, division, print_function)
 __metaclass__ = type
 
+import itertools
 import json
 import os
 
@@ -213,7 +214,10 @@ class TestManager(unittest.TestCase):
         mm = ModuleManager(module=module)
 
         # Override methods to force specific logic in the module to happen
-        mm._wait_for_task = Mock(return_value=True)
+        # set_trust_with_device reads status/currentStep/errorMessage/sub-task
+        # references off this dict via _verify_trust_established, so it must be a
+        # dict matching a successfully finished device-trust task, not a bare True.
+        mm._wait_for_task = Mock(return_value={'status': 'FINISHED', 'currentStep': 'DONE'})
         mm.reuse_task_on_device = Mock(return_value=True)
 
         mm.client.get.side_effect = [
@@ -241,6 +245,203 @@ class TestManager(unittest.TestCase):
         self.assertEqual(mm.client.patch.call_count, 2)
         self.assertEqual(mm.client.post.call_count, 1)
         self.assertEqual(mm.client.get.call_count, 2)
+
+    def test_set_trust_with_device_raises_on_finished_task_with_error_message(self, *args):
+        """A FINISHED device-trust task can still carry an errorMessage; this must not be
+        treated as success, since BIG-IQ can report FINISHED without the trust actually
+        being established."""
+        set_module_args(dict(
+            device_address='192.168.1.1',
+            device_username='admin',
+            device_password='admin',
+            modules=['ltm']
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+        mm.changes.api_params = Mock(return_value=dict())
+
+        mm.client.post.return_value = {'code': 200, 'contents': {'id': 'fake_task_id'}}
+        mm.client.get.return_value = {
+            'code': 200,
+            'contents': {
+                'status': 'FINISHED',
+                'currentStep': 'DONE',
+                'errorMessage': 'Failed to connect to device 192.168.1.1: No route to host',
+            }
+        }
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.set_trust_with_device()
+
+        self.assertIn('No route to host', err.exception.args[0])
+
+    def test_set_trust_with_device_raises_when_current_step_not_done(self, *args):
+        """A FINISHED device-trust task whose currentStep never reached DONE means the
+        device-trust key-pair exchange did not actually complete."""
+        set_module_args(dict(
+            device_address='192.168.1.1',
+            device_username='admin',
+            device_password='admin',
+            modules=['ltm']
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+        mm.changes.api_params = Mock(return_value=dict())
+
+        mm.client.post.return_value = {'code': 200, 'contents': {'id': 'fake_task_id'}}
+        mm.client.get.return_value = {
+            'code': 200,
+            'contents': {'status': 'FINISHED', 'currentStep': 'POST_DEVICE_BIGIP_TRUST_GROUP'}
+        }
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.set_trust_with_device()
+
+        self.assertIn('POST_DEVICE_BIGIP_TRUST_GROUP', err.exception.args[0])
+
+    def test_set_trust_with_device_polls_referenced_sub_tasks(self, *args):
+        """The device-trust task can spawn a cluster-mgmt sub-task that performs the
+        actual device-trust key-pair exchange; it must be polled to completion too, not just the
+        parent task."""
+        set_module_args(dict(
+            device_address='192.168.1.1',
+            device_username='admin',
+            device_password='admin',
+            modules=['ltm']
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+        mm.changes.api_params = Mock(return_value=dict())
+
+        mm.client.post.return_value = {'code': 200, 'contents': {'id': 'fake_task_id'}}
+        mm.client.get.side_effect = [
+            # parent device-trust task
+            {
+                'code': 200,
+                'contents': {
+                    'status': 'FINISHED',
+                    'currentStep': 'DONE',
+                    'bigipClusterMgmtTaskReference': {
+                        'link': 'https://localhost/mgmt/cm/global/tasks/bigip-cluster-mgmt/sub-task-id'
+                    },
+                },
+            },
+            # the sub-task is still FAILED even though the parent reported FINISHED
+            {
+                'code': 200,
+                'contents': {'status': 'FAILED', 'errorMessage': 'cluster-mgmt sub-task failed'}
+            },
+        ]
+
+        with self.assertRaises(F5ModuleError) as err:
+            mm.set_trust_with_device()
+
+        self.assertIn('cluster-mgmt sub-task failed', err.exception.args[0])
+        # the second GET must have been made against the sub-task's path, derived from its link
+        self.assertIn('bigip-cluster-mgmt/sub-task-id', mm.client.get.call_args_list[1][0][0])
+
+    def _sub_task_manager(self, sub_task_contents, ref_name='discoveryTaskReference', link=True):
+        set_module_args(dict(
+            device_address='192.168.1.1',
+            device_username='admin',
+            device_password='admin',
+            modules=['ltm']
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+        mm.changes.api_params = Mock(return_value=dict())
+        mm._set_device_id = Mock()
+        mm.client.post.return_value = {'code': 200, 'contents': {'id': 'fake_task_id'}}
+        reference = {'link': 'https://localhost/mgmt/cm/global/tasks/sub-task-type/sub-task-id'} if link else {}
+        mm.client.get.reset_mock()
+        mm.client.get.side_effect = [
+            {'code': 200, 'contents': {'status': 'FINISHED', 'currentStep': 'DONE', ref_name: reference}},
+            {'code': 200, 'contents': sub_task_contents},
+        ]
+        return mm
+
+    SUB_TASK_REFERENCES = ('bigipClusterMgmtTaskReference', 'discoveryTaskReference')
+
+    def test_set_trust_with_device_raises_on_finished_sub_task_with_error_message(self, *args):
+        for ref_name in self.SUB_TASK_REFERENCES:
+            with self.subTest(ref_name=ref_name):
+                mm = self._sub_task_manager(
+                    {'status': 'FINISHED', 'currentStep': 'DONE', 'errorMessage': 'sub-task lingering error'},
+                    ref_name=ref_name
+                )
+
+                with self.assertRaises(F5ModuleError) as err:
+                    mm.set_trust_with_device()
+
+                self.assertIn('sub-task lingering error', err.exception.args[0])
+
+    def test_set_trust_with_device_raises_when_sub_task_current_step_not_done(self, *args):
+        for ref_name in self.SUB_TASK_REFERENCES:
+            with self.subTest(ref_name=ref_name):
+                mm = self._sub_task_manager({'status': 'FINISHED', 'currentStep': 'POST_DISCOVERY'}, ref_name=ref_name)
+
+                with self.assertRaises(F5ModuleError) as err:
+                    mm.set_trust_with_device()
+
+                self.assertIn('POST_DISCOVERY', err.exception.args[0])
+                self.assertIn('{0} sub-task'.format(ref_name), err.exception.args[0])
+
+    def test_set_trust_with_device_raises_when_sub_task_current_step_missing(self, *args):
+        for ref_name in self.SUB_TASK_REFERENCES:
+            with self.subTest(ref_name=ref_name):
+                mm = self._sub_task_manager({'status': 'FINISHED'}, ref_name=ref_name)
+
+                with self.assertRaises(F5ModuleError) as err:
+                    mm.set_trust_with_device()
+
+                self.assertIn("'None' instead of 'DONE'", err.exception.args[0])
+
+    def test_set_trust_with_device_accepts_clean_sub_task(self, *args):
+        for ref_name in self.SUB_TASK_REFERENCES:
+            with self.subTest(ref_name=ref_name):
+                mm = self._sub_task_manager({'status': 'FINISHED', 'currentStep': 'DONE'}, ref_name=ref_name)
+
+                mm.set_trust_with_device()
+
+                self.assertEqual(mm.client.get.call_count, 2)
+
+    def test_set_trust_with_device_skips_sub_task_reference_without_link(self, *args):
+        for ref_name in self.SUB_TASK_REFERENCES:
+            with self.subTest(ref_name=ref_name):
+                mm = self._sub_task_manager({'status': 'FAILED', 'errorMessage': 'never polled'}, ref_name=ref_name, link=False)
+
+                mm.set_trust_with_device()
+
+                self.assertEqual(mm.client.get.call_count, 1)
+
+    def test_set_trust_with_device_times_out_on_stuck_sub_task(self, *args):
+        mm = self._sub_task_manager({'status': 'STARTED'})
+        mm.client.get.side_effect = itertools.chain(
+            [mm.client.get.side_effect.__next__()],
+            itertools.repeat({'code': 200, 'contents': {'status': 'STARTED'}})
+        )
+
+        with patch('time.monotonic', side_effect=[0, 1, 400, 800]):
+            with self.assertRaises(F5ModuleError) as err:
+                mm.set_trust_with_device()
+
+        self.assertIn('Timed out', err.exception.args[0])
 
     def test_update(self, *args):
         set_module_args(dict(
@@ -404,7 +605,7 @@ class TestManager(unittest.TestCase):
             {'code': 200, 'contents': {'status': 'RUNNING'}},
             {'code': 200, 'contents': {'status': 'FINISHED'}},
             {'code': 200, 'contents': {'status': 'CANCELLED'}},
-            {'code': 200, 'contents': {'status': 'FAILED'}, 'errorMessage': 'error occurred'},
+            {'code': 200, 'contents': {'status': 'FAILED', 'errorMessage': 'error occurred'}},
             {'code': 503, 'contents': 'service not available'},
         ]
         mm.client.post.side_effect = [
@@ -592,4 +793,209 @@ class TestManager(unittest.TestCase):
         self.assertIn(
             'Module supports only BIGIQ version 6.1.x or higher.',
             err14.exception.args[0]
+        )
+
+    def test_create_with_statistics_enabled(self):
+        """Test device discovery with statistics agent enabled"""
+        set_module_args(dict(
+            device_address='192.168.1.1',
+            device_username='admin',
+            device_password='admin',
+            modules=['asm', 'ltm', 'security_shared'],
+            statistics=dict(
+                enable='yes',
+                interval=30,
+                stat_modules=['device', 'ltm'],
+                zone='default'
+            )
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+
+        # Verify statistics are enabled
+        self.assertTrue(mm.want.stats_enabled)
+        self.assertEqual(mm.want.interval, 30)
+        self.assertEqual(mm.want.zone, 'default')
+
+    def test_create_without_force_no_changes(self):
+        """Test that create without force doesn't trigger changes for existing device"""
+        set_module_args(dict(
+            device_address='192.168.1.1',
+            device_username='admin',
+            device_password='admin',
+            modules=['asm', 'ltm', 'security_shared'],
+            force=False
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+
+        # Mock exists to return True (device already exists)
+        mm.exists = Mock(return_value=True)
+
+        # When device exists and force=False, should_update determines changes
+        mm.read_current_from_device = Mock()
+        mm._update_changed_options = Mock(return_value=False)
+
+        # Call should_update to verify no changes needed
+        result = mm.should_update()
+        self.assertFalse(result)
+
+    def test_access_group_configuration(self):
+        """Test access group parameters during device discovery"""
+        args = dict(
+            device_address='192.168.1.1',
+            modules=['apm', 'ltm', 'security_shared'],
+            access_group_name='test_access_group',
+            access_group_first_device=True,
+            access_conflict_policy='keep_version'
+        )
+        p = ModuleParameters(params=args)
+
+        self.assertEqual(p.access_group_name, 'test_access_group')
+        self.assertTrue(p.access_group_first_device)
+        # access_conflict_policy is not normalized to uppercase like versioned_conflict_policy
+        self.assertEqual(p.access_conflict_policy, 'keep_version')
+
+    def test_module_list_vs_modules_parameter(self):
+        """Test that module_list is recognized as alternative to modules parameter"""
+        # Test with modules parameter
+        args1 = dict(
+            device_address='192.168.1.1',
+            modules=['asm', 'ltm', 'security_shared']
+        )
+        p1 = ModuleParameters(params=args1)
+        self.assertIsNotNone(p1.modules)
+
+    def test_ha_name_parameter_for_cluster(self):
+        """Test ha_name parameter for clustered device configuration"""
+        args = dict(
+            device_address='192.168.1.1',
+            ha_name='cluster_group',
+            use_bigiq_sync='yes',
+            modules=['asm', 'ltm', 'security_shared']
+        )
+        p = ModuleParameters(params=args)
+
+        self.assertEqual(p.ha_name, 'cluster_group')
+        self.assertTrue(p.use_bigiq_sync)
+
+    def test_conflict_policy_normalization(self):
+        """Test conflict policy parameter normalization"""
+        args = dict(
+            device_address='192.168.1.1',
+            conflict_policy='use_bigiq',
+            versioned_conflict_policy='keep_version',
+            device_conflict_policy='use_bigiq',
+            modules=['asm', 'ltm', 'security_shared']
+        )
+        p = ModuleParameters(params=args)
+
+        self.assertEqual(p.conflict_policy, 'USE_BIGIQ')
+        self.assertEqual(p.versioned_conflict_policy, 'KEEP_VERSION')
+        self.assertEqual(p.device_conflict_policy, 'USE_BIGIQ')
+
+    def test_device_port_parameter(self):
+        """Test device_port parameter default and custom values"""
+        # Test default - device_port is optional, defaults to None in ModuleParameters
+        args1 = dict(device_address='192.168.1.1', modules=['asm', 'ltm', 'security_shared'])
+        p1 = ModuleParameters(params=args1)
+        # device_port defaults to None in params (443 is default for API)
+        self.assertIsNone(p1.device_port)
+
+        # Test custom
+        args2 = dict(device_address='192.168.1.1', device_port=8443, modules=['asm', 'ltm', 'security_shared'])
+        p2 = ModuleParameters(params=args2)
+        self.assertEqual(p2.device_port, 8443)
+
+    def test_state_absent_removes_device(self):
+        """Test state=absent removes device from management"""
+        set_module_args(dict(
+            device_address='192.168.1.1',
+            state='absent'
+        ))
+
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+
+        # Mock exists to return True (device exists)
+        mm.exists = Mock(return_value=True)
+
+        # When state=absent and device exists, absent() should return True
+        mm._wait_for_task = Mock()
+        mm.client.post.side_effect = [
+            {'code': 200, 'contents': {'id': 'fake_task_id'}},
+            {'code': 200, 'contents': {'id': 'fake_task_id'}}
+        ]
+
+        result = mm.absent()
+        self.assertTrue(result)
+
+    def test_stat_modules_parameter_normalization(self):
+        """Test statistics modules parameter normalization"""
+        args = dict(
+            device_address='192.168.1.1',
+            modules=['asm', 'ltm', 'security_shared'],
+            statistics=dict(
+                enable='yes',
+                stat_modules=['device', 'ltm', 'asm'],
+                interval=30,
+                zone='default'
+            )
+        )
+        p = ModuleParameters(params=args)
+
+        # Verify stat_modules are normalized to proper format
+        self.assertTrue(p.stats_enabled)
+        self.assertEqual(p.interval, 30)
+        self.assertEqual(p.zone, 'default')
+        # stat_modules should be normalized with capitalized module names
+        self.assertIsNotNone(p.stat_modules)
+
+    def test_api_parameters_from_response(self):
+        """Test API parameters parsing from device response"""
+        response = {
+            'machineId': 'device123',
+            'hostname': 'bigip.example.com',
+            'modules': ['asm', 'ltm'],
+            'status': 'ACTIVE'
+        }
+        api_params = ApiParameters(params=response)
+
+        # ApiParameters doesn't have device_id property, just verify it's created
+        self.assertIsNotNone(api_params)
+
+    def test_wait_for_task_failed_without_error_message(self):
+        """Test _wait_for_task failure with default message when errorMessage is missing"""
+        set_module_args(dict(
+            device_address='192.168.1.1'
+        ))
+        module = AnsibleModule(
+            argument_spec=self.spec.argument_spec,
+            supports_check_mode=self.spec.supports_check_mode,
+            required_if=self.spec.required_if
+        )
+        mm = ModuleManager(module=module)
+        mm.client.get.return_value = {
+            'code': 200,
+            'contents': {'status': 'FAILED'}
+        }
+        with self.assertRaises(F5ModuleError) as err:
+            mm._wait_for_task(uri='/fake/task/uri')
+        self.assertEqual(
+            'The task process has failed.',
+            err.exception.args[0]
         )

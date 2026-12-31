@@ -292,6 +292,7 @@ from ansible.module_utils.basic import (
     AnsibleModule, missing_required_lib
 )
 from ansible.module_utils.connection import Connection
+from ansible.module_utils.urls import urlparse
 
 from ..module_utils.common import (
     F5ModuleError, AnsibleF5Parameters, flatten_boolean
@@ -300,6 +301,8 @@ from ..module_utils.client import (
     F5Client, bigiq_version, send_teem
 )
 from ..module_utils.ipaddress import is_valid_ip
+
+SUB_TASK_TIMEOUT = 300
 
 
 class Parameters(AnsibleF5Parameters):
@@ -765,11 +768,52 @@ class ModuleManager(object):
             raise F5ModuleError(response['contents'])
 
         task = "/mgmt/cm/global/tasks/device-trust/{0}".format(response['contents']['id'])
-        query = "?$select=status,currentStep,errorMessage"
+        # bigipClusterMgmtTaskReference/discoveryTaskReference are the sub-tasks that
+        # actually perform the device-trust key-pair exchange; they must be requested here so
+        # _verify_trust_established can poll them, see below.
+        query = (
+            "?$select=status,currentStep,errorMessage,"
+            "bigipClusterMgmtTaskReference,discoveryTaskReference"
+        )
 
-        if self._wait_for_task(task + query):
+        task_contents = self._wait_for_task(task + query)
+        if task_contents:
+            self._verify_trust_established(task_contents)
             self._set_device_id(task)
         return True
+
+    def _verify_trust_established(self, task_contents):
+        # BIG-IQ can mark the device-trust task FINISHED without the device-trust
+        # key-pair exchange actually completing: errorMessage can be populated even when
+        # the task is not FAILED, currentStep can stop short of DONE, and the cluster-mgmt/
+        # discovery sub-tasks the trust task spawns to perform the real exchange can
+        # still be running or can fail independently of the parent task's status.
+        # Checking status alone (as this module previously did) misses all of these
+        # and reports a trust relationship that was never actually established.
+        self._check_task_contents(task_contents, 'device-trust task')
+
+        for ref_name in ('bigipClusterMgmtTaskReference', 'discoveryTaskReference'):
+            reference = task_contents.get(ref_name)
+            if not reference or not reference.get('link'):
+                continue
+            sub_task_uri = urlparse(reference['link']).path
+            sub_task_query = "?$select=status,currentStep,errorMessage"
+            sub_task_contents = self._wait_for_task(sub_task_uri + sub_task_query, timeout=SUB_TASK_TIMEOUT)
+            if sub_task_contents:
+                self._check_task_contents(sub_task_contents, '{0} sub-task'.format(ref_name))
+
+    def _check_task_contents(self, contents, label):
+        error_message = contents.get('errorMessage')
+        if error_message:
+            raise F5ModuleError(error_message)
+
+        current_step = contents.get('currentStep')
+        if current_step != 'DONE':
+            raise F5ModuleError(
+                "The {0} for {1} reported status FINISHED but "
+                "currentStep is '{2}' instead of 'DONE'; trust was not fully "
+                "established.".format(label, self.want.device_address, current_step)
+            )
 
     def _set_device_id(self, uri):
         response = self.client.get(uri)
@@ -779,7 +823,8 @@ class ModuleManager(object):
 
         self.device_id = response['contents']['machineId']
 
-    def _wait_for_task(self, uri):
+    def _wait_for_task(self, uri, timeout=None):
+        deadline = time.monotonic() + timeout if timeout else None
         while True:
             response = self.client.get(uri)
             if response['code'] not in [200, 201, 202]:
@@ -788,16 +833,22 @@ class ModuleManager(object):
             if response['contents']['status'] in ['FINISHED', 'FAILED', 'CANCELLED']:
                 break
 
+            if deadline and time.monotonic() >= deadline:
+                raise F5ModuleError(
+                    "Timed out after {0} seconds waiting for task {1} to complete.".format(timeout, uri.split('?')[0])
+                )
+
             time.sleep(1)
 
         if response['contents']['status'] == 'FAILED':
-            raise F5ModuleError(response['errorMessage'])
+            message = response['contents'].get('errorMessage')
+            raise F5ModuleError(message or 'The task process has failed.')
         if response['contents']['status'] == 'CANCELLED':
             raise F5ModuleError(
                 'The task process has been cancelled.'
             )
         if response['contents']['status'] == 'FINISHED':
-            return True
+            return response['contents']
 
     def discover_on_device(self):
         tmp = self.changes.to_return()

@@ -10,7 +10,7 @@ import json
 
 from unittest.mock import Mock, MagicMock
 
-from ansible.module_utils.six import BytesIO
+from io import BytesIO
 from ansible_collections.f5networks.f5_bigip.plugins.module_utils.constants import BASE_HEADERS
 
 

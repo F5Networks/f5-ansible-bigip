@@ -1,0 +1,15 @@
+{
+    "kind": "tm:security:dos:profile:profilecollectionstate",
+    "selfLink": "https://localhost/mgmt/tm/security/dos/profile?ver=16.0.0",
+    "items": [
+        {
+            "kind": "tm:security:dos:profile:profilestate",
+            "name": "my_dos_profile",
+            "partition": "Common",
+            "fullPath": "/Common/my_dos_profile",
+            "appService": "none",
+            "defaultsFrom": "none",
+            "description": "My DoS profile"
+        }
+    ]
+}

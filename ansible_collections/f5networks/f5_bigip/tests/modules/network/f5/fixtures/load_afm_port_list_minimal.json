@@ -1,0 +1,8 @@
+{
+  "kind": "tm:security:firewall:port-list:port-liststate",
+  "name": "empty_port_list",
+  "partition": "Common",
+  "fullPath": "/Common/empty_port_list",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/security/firewall/port-list/~Common~empty_port_list?ver=17.5.1.3"
+}

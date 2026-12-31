@@ -1,0 +1,17 @@
+{
+  "kind": "tm:apm:saml:artifact-resolution-service:artifact-resolution-servicestate",
+  "name": "my_artifacts",
+  "partition": "Common",
+  "fullPath": "/Common/my_artifacts",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/saml/artifact-resolution-service/~Common~my_artifacts?ver=17.5.1.3",
+  "artifactResolutionServiceHost": "bigip.example.com",
+  "artifactResolutionServicePort": 8443,
+  "artifactSendMethod": "http-post",
+  "artifactValidity": 120,
+  "basicAuthUsername": "resolver",
+  "description": "Artifact resolution",
+  "locationSpecific": "false",
+  "virtualServerName": "/Common/my_vs",
+  "wantArtifactResolutionRqSigned": "false"
+}

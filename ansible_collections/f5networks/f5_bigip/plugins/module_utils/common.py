@@ -16,11 +16,8 @@ except ImportError as imp_exc:
 else:
     JINA2_IMPORT_ERROR = None
 
-from ansible.module_utils._text import to_text
+from ansible.module_utils.common.text.converters import to_text
 from ansible.module_utils.connection import exec_command
-from ansible.module_utils.six import (
-    iteritems, raise_from
-)
 from ansible.module_utils.parsing.convert_bool import (
     BOOLEANS_TRUE, BOOLEANS_FALSE
 )
@@ -38,9 +35,7 @@ from ansible_collections.ansible.netcommon.plugins.module_utils.network.common.u
 
 def process_json(data, template, raw=False):
     if JINA2_IMPORT_ERROR:
-        raise_from(F5ModuleError('jinja2 package must be installed to use this collection'),
-                   JINA2_IMPORT_ERROR
-                   )
+        raise F5ModuleError('jinja2 package must be installed to use this collection') from JINA2_IMPORT_ERROR
     jinja_env = Environment()
     template = jinja_env.from_string(template)
     content = template.render(params=data)
@@ -214,7 +209,7 @@ class AnsibleF5Parameters:
     def update(self, params=None):
         if params:
             self._params.update(params)
-            for k, v in iteritems(params):
+            for k, v in params.items():
                 # Adding this here because ``username`` is a connection parameter
                 # and in cases where it is also an API parameter, we run the risk
                 # of overriding the specified parameter with the connection parameter.
@@ -272,7 +267,7 @@ class AnsibleF5Parameters:
         self._values['partition'] = value
 
     def _filter_params(self, params):
-        return dict((k, v) for k, v in iteritems(params) if v is not None)
+        return dict((k, v) for k, v in params.items() if v is not None)
 
 
 class ImishConfig(NetworkConfig):

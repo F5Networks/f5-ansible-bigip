@@ -124,6 +124,10 @@ from ..module_utils.common import (
 from ..module_utils.ipaddress import is_valid_ip
 
 
+# Each wait polls once a second, so this is the longest a wait can take in seconds.
+MAX_WAIT_ATTEMPTS = 300
+
+
 class Parameters(AnsibleF5Parameters):
     api_map = {
         'deviceReference': 'device_reference',
@@ -497,7 +501,7 @@ class ModuleManager(object):
         uri = "/mgmt/cm/device/licensing/pool/regkey/licenses/{0}/offerings/{1}/members/{2}".format(
             self.want.pool_id, self.want.key, self.want.member_id
         )
-        while count < 3:
+        for x in range(MAX_WAIT_ATTEMPTS):
             response = self.client.get(uri)
 
             if response['code'] not in [200, 201, 202]:
@@ -507,6 +511,12 @@ class ModuleManager(object):
                 count += 1
             else:
                 count = 0
+            if count >= 3:
+                return
+            time.sleep(1)
+        raise F5ModuleError(
+            "Timed out after {0} seconds waiting for the device to be licensed.".format(MAX_WAIT_ATTEMPTS)
+        )
 
     def absent(self):
         if self.exists():

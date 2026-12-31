@@ -1,0 +1,13 @@
+{
+  "kind": "tm:apm:sso:saml-resource:saml-resourcestate",
+  "name": "my_resource",
+  "partition": "Common",
+  "fullPath": "/Common/my_resource",
+  "generation": 1,
+  "selfLink": "https://localhost/mgmt/tm/apm/sso/saml-resource/~Common~my_resource?ver=17.5.1.3",
+  "customizationGroup": "/Common/my_group",
+  "description": "Partner resource",
+  "locationSpecific": "false",
+  "publishOnWebtop": "false",
+  "ssoConfigSaml": "/Common/my_idp_service"
+}

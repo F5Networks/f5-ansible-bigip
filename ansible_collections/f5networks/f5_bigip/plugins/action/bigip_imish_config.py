@@ -24,8 +24,8 @@ import re
 import time
 import glob
 
-from ansible.module_utils._text import to_text
-from ansible.module_utils.six.moves.urllib.parse import urlsplit
+from ansible.module_utils.common.text.converters import to_text
+from urllib.parse import urlsplit
 from ansible.utils.display import Display
 
 from ansible_collections.ansible.netcommon.plugins.action.network import ActionModule as ActionNetworkModule

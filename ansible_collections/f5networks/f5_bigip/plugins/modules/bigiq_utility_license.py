@@ -77,6 +77,10 @@ from ..module_utils.common import (
 )
 
 
+# Each wait polls once a second, so this is the longest a wait can take in seconds.
+MAX_WAIT_ATTEMPTS = 300
+
+
 class Parameters(AnsibleF5Parameters):
     api_map = {
         'regKey': 'license_key'
@@ -275,18 +279,23 @@ class ModuleManager(object):
     def wait_for_removal(self):
         count = 0
 
-        while count < 3:
+        for x in range(MAX_WAIT_ATTEMPTS):
             if not self.exists():
                 count += 1
             else:
                 count = 0
+            if count >= 3:
+                return
             time.sleep(1)
+        raise F5ModuleError(
+            "Timed out after {0} seconds waiting for the license to be removed.".format(MAX_WAIT_ATTEMPTS)
+        )
 
     def wait_for_initial_license_activation(self):
         count = 0
         uri = "/mgmt/cm/device/licensing/pool/initial-activation/{0}".format(self.want.license_key)
 
-        while count < 3:
+        for x in range(MAX_WAIT_ATTEMPTS):
             response = self.client.get(uri)
             if response['code'] not in [200, 201, 202]:
                 raise F5ModuleError(response['contents'])
@@ -300,28 +309,38 @@ class ModuleManager(object):
                     status='ACTIVATING_AUTOMATIC_EULA_ACCEPTED',
                     eulaText=response['contents']['eulaText']
                 ))
-            elif response['contents']['status'] == 'ACTIVATION_FAILED':
-                raise F5ModuleError(str(response['contents']['message']))
+            elif response['contents']['status'].startswith('ACTIVATION_FAILED'):
+                raise F5ModuleError(str(response['contents'].get('message') or response['contents']['status']))
             else:
                 count = 0
+            if count >= 3:
+                return
             time.sleep(1)
+        raise F5ModuleError(
+            "Timed out after {0} seconds waiting for the initial license activation to complete.".format(MAX_WAIT_ATTEMPTS)
+        )
 
     def wait_for_utility_license_activation(self):
         count = 0
         uri = "/mgmt/cm/device/licensing/pool/utility/licenses/{0}".format(self.want.license_key)
 
-        while count < 3:
+        for x in range(MAX_WAIT_ATTEMPTS):
             response = self.client.get(uri)
             if response['code'] not in [200, 201, 202]:
                 raise F5ModuleError(response['contents'])
 
             if response['contents']['status'] == 'READY':
                 count += 1
-            elif response['contents']['status'] == 'ACTIVATION_FAILED':
-                raise F5ModuleError(str(response['contents']['message']))
+            elif response['contents']['status'].startswith('ACTIVATION_FAILED'):
+                raise F5ModuleError(str(response['contents'].get('message') or response['contents']['status']))
             else:
                 count = 0
+            if count >= 3:
+                return
             time.sleep(1)
+        raise F5ModuleError(
+            "Timed out after {0} seconds waiting for the utility license activation to complete.".format(MAX_WAIT_ATTEMPTS)
+        )
 
     def absent(self):
         if self.exists():

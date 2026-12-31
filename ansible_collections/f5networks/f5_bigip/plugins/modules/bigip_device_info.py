@@ -56,26 +56,38 @@ options:
       - all
       - monitors
       - profiles
+      - gtm-pools
+      - gtm-wide-ips
+      - gtm-monitors
+      - packages
+      - afm-address-lists
+      - afm-firewall-policies
+      - afm-port-lists
+      - afm-rule-lists
       - apm-access-profiles
       - apm-access-policies
       - as3
-      - asm-policy-stats
       - asm-policies
+      - asm-policy-stats
       - asm-server-technologies
       - asm-signature-sets
       - client-ssl-profiles
       - cfe
       - devices
       - device-groups
+      - dns-monitors
+      - dns-settings
       - do
+      - dos-profiles
       - external-monitors
+      - external-data-groups
       - fasthttp-profiles
       - fastl4-profiles
+      - ftp-monitors
       - gateway-icmp-monitors
-      - gtm-pools
-      - gtm-servers
-      - gtm-wide-ips
+      - global-settings
       - gtm-a-pools
+      - gtm-servers
       - gtm-a-wide-ips
       - gtm-aaaa-pools
       - gtm-aaaa-wide-ips
@@ -88,31 +100,50 @@ options:
       - gtm-srv-pools
       - gtm-srv-wide-ips
       - gtm-topology-regions
+      - gtm-datacenters
+      - gtm-listeners
+      - gtm-http-monitors
+      - gtm-https-monitors
+      - gtm-tcp-monitors
       - http-monitors
       - https-monitors
       - http-profiles
+      - httpd-settings
       - iapp-services
       - iapplx-packages
       - icmp-monitors
       - interfaces
       - internal-data-groups
       - irules
+      - ldap-monitors
       - license
       - ltm-pools
       - ltm-policies
       - management-routes
+      - static-routes
       - nodes
+      - ntp-settings
       - oneconnect-profiles
-      - packages
+      - persistence-cookie
+      - persistence-source-addr
+      - persistence-ssl
+      - persistence-universal
+      - persistence-hash
       - partitions
       - provision-info
       - remote-syslog
       - route-domains
       - self-ips
       - server-ssl-profiles
+      - sip-monitors
+      - smtp-monitors
+      - snat-pools
+      - snat-translations
+      - snmp-settings
       - software-volumes
       - software-images
       - software-hotfixes
+      - sshd-settings
       - ssl-certs
       - ssl-keys
       - sync-status
@@ -124,7 +155,9 @@ options:
       - tcp-profiles
       - traffic-groups
       - trunks
+      - tunnels
       - ucs
+      - udp-monitors
       - udp-profiles
       - users
       - vcmp-guests
@@ -132,14 +165,22 @@ options:
       - virtual-servers
       - vlans
       - "!all"
+      - "!monitors"
+      - "!profiles"
+      - "!gtm-pools"
+      - "!gtm-wide-ips"
+      - "!gtm-monitors"
+      - "!packages"
+      - "!afm-address-lists"
+      - "!afm-firewall-policies"
+      - "!afm-port-lists"
+      - "!afm-rule-lists"
+      - "!apm-access-profiles"
+      - "!apm-access-policies"
       - "!as3"
       - "!do"
       - "!ts"
       - "!cfe"
-      - "!monitors"
-      - "!profiles"
-      - "!apm-access-profiles"
-      - "!apm-access-policies"
       - "!asm-policy-stats"
       - "!asm-policies"
       - "!asm-server-technologies"
@@ -147,14 +188,18 @@ options:
       - "!client-ssl-profiles"
       - "!devices"
       - "!device-groups"
+      - "!dns-monitors"
+      - "!dns-settings"
+      - "!dos-profiles"
+      - "!external-data-groups"
       - "!external-monitors"
       - "!fasthttp-profiles"
       - "!fastl4-profiles"
+      - "!ftp-monitors"
       - "!gateway-icmp-monitors"
-      - "!gtm-pools"
-      - "!gtm-servers"
-      - "!gtm-wide-ips"
+      - "!global-settings"
       - "!gtm-a-pools"
+      - "!gtm-servers"
       - "!gtm-a-wide-ips"
       - "!gtm-aaaa-pools"
       - "!gtm-aaaa-wide-ips"
@@ -167,31 +212,50 @@ options:
       - "!gtm-srv-pools"
       - "!gtm-srv-wide-ips"
       - "!gtm-topology-regions"
+      - "!gtm-datacenters"
+      - "!gtm-listeners"
+      - "!gtm-http-monitors"
+      - "!gtm-https-monitors"
+      - "!gtm-tcp-monitors"
+      - "!http-profiles"
+      - "!httpd-settings"
       - "!http-monitors"
       - "!https-monitors"
-      - "!http-profiles"
       - "!iapp-services"
       - "!iapplx-packages"
       - "!icmp-monitors"
       - "!interfaces"
       - "!internal-data-groups"
       - "!irules"
+      - "!ldap-monitors"
       - "!license"
       - "!ltm-pools"
       - "!ltm-policies"
       - "!management-routes"
+      - "!static-routes"
       - "!nodes"
+      - "!ntp-settings"
       - "!oneconnect-profiles"
-      - "!packages"
+      - "!persistence-cookie"
+      - "!persistence-source-addr"
+      - "!persistence-ssl"
+      - "!persistence-universal"
+      - "!persistence-hash"
       - "!partitions"
       - "!provision-info"
       - "!remote-syslog"
       - "!route-domains"
       - "!self-ips"
       - "!server-ssl-profiles"
+      - "!sip-monitors"
+      - "!smtp-monitors"
+      - "!snat-pools"
+      - "!snat-translations"
+      - "!snmp-settings"
       - "!software-volumes"
       - "!software-images"
       - "!software-hotfixes"
+      - "!sshd-settings"
       - "!ssl-certs"
       - "!ssl-keys"
       - "!sync-status"
@@ -202,13 +266,16 @@ options:
       - "!tcp-profiles"
       - "!traffic-groups"
       - "!trunks"
+      - "!tunnels"
       - "!ucs"
+      - "!udp-monitors"
       - "!udp-profiles"
       - "!users"
       - "!vcmp-guests"
       - "!virtual-addresses"
       - "!virtual-servers"
       - "!vlans"
+
     aliases: ['include']
 author:
   - Ravinder Reddy (@chinthalapalli)
@@ -266,6 +333,347 @@ as3_config:
         - AS3 Declaration returned from BIG-IP.
       type: str
       returned: queried
+afm_firewall_policies:
+  description: AFM firewall policy related information.
+  returned: When C(afm-firewall-policies) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/my_firewall_policy
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: my_firewall_policy
+    description:
+      description:
+        - Description of the firewall policy.
+      returned: queried
+      type: str
+      sample: My firewall policy
+    rules:
+      description:
+        - Rules associated with the firewall policy.
+      returned: queried
+      type: list
+      sample: [{"name": "rule1", "action": "accept"}]
+  sample: hash/dictionary of values
+afm_rule_lists:
+  description: AFM firewall rule list related information.
+  returned: When C(afm-rule-lists) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/my_rule_list
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: my_rule_list
+    description:
+      description:
+        - Description of the rule list.
+      returned: queried
+      type: str
+      sample: My rule list
+    rules:
+      description:
+        - Rules associated with the rule list.
+      returned: queried
+      type: list
+      sample: [{"name": "rule1", "action": "accept"}]
+  sample: hash/dictionary of values
+afm_address_lists:
+  description: AFM firewall address list related information.
+  returned: When C(afm-address-lists) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/my_address_list
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: my_address_list
+    description:
+      description:
+        - Description of the address list.
+      returned: queried
+      type: str
+      sample: My address list
+    addresses:
+      description:
+        - Addresses included in the address list.
+      returned: queried
+      type: list
+      sample: [{"name": "10.0.0.1"}]
+    address_lists:
+      description:
+        - Nested address lists referenced by this address list.
+      returned: queried
+      type: list
+      sample: ["/Common/other_address_list"]
+    geo_list:
+      description:
+        - Geo locations included in the address list.
+      returned: queried
+      type: list
+      sample: [{"name": "US"}]
+    fqdn_list:
+      description:
+        - FQDNs included in the address list.
+      returned: queried
+      type: list
+      sample: [{"name": "example.com"}]
+  sample: hash/dictionary of values
+afm_port_lists:
+  description: AFM firewall port list related information.
+  returned: When C(afm-port-lists) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/my_port_list
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: my_port_list
+    description:
+      description:
+        - Description of the port list.
+      returned: queried
+      type: str
+      sample: My port list
+    ports:
+      description:
+        - Ports included in the port list.
+      returned: queried
+      type: list
+      sample: [{"name": "80"}]
+    port_lists:
+      description:
+        - Nested port lists referenced by this port list.
+      returned: queried
+      type: list
+      sample: ["/Common/other_port_list"]
+  sample: hash/dictionary of values
+tunnels:
+  description: Network tunnel related information.
+  returned: When C(tunnels) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/my_tunnel
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: my_tunnel
+    description:
+      description:
+        - Description of the tunnel.
+      returned: queried
+      type: str
+      sample: GRE Tunnel
+    profile:
+      description:
+        - Profile associated with the tunnel.
+      returned: queried
+      type: str
+      sample: /Common/gre
+    local_address:
+      description:
+        - Local IP address for the tunnel endpoint.
+      returned: queried
+      type: str
+      sample: 10.0.0.1
+    remote_address:
+      description:
+        - Remote IP address for the tunnel endpoint.
+      returned: queried
+      type: str
+      sample: 10.0.0.2
+    secondary_address:
+      description:
+        - Secondary IP address for the tunnel.
+      returned: queried
+      type: str
+      sample: none
+    key:
+      description:
+        - Key for the tunnel encapsulation.
+      returned: queried
+      type: int
+      sample: 0
+    mtu:
+      description:
+        - MTU for the tunnel.
+      returned: queried
+      type: int
+      sample: 0
+    tos:
+      description:
+        - Type of service setting for the tunnel.
+      returned: queried
+      type: str
+      sample: preserve
+    mode:
+      description:
+        - Directional mode of the tunnel.
+      returned: queried
+      type: str
+      sample: bidirectional
+    auto_lasthop:
+      description:
+        - Auto-lasthop setting for the tunnel.
+      returned: queried
+      type: str
+      sample: default
+    transparent:
+      description:
+        - Whether the tunnel is transparent.
+      returned: queried
+      type: str
+      sample: disabled
+    use_pmtu:
+      description:
+        - Whether path MTU discovery is used.
+      returned: queried
+      type: str
+      sample: disabled
+    idle_timeout:
+      description:
+        - Idle timeout in seconds for the tunnel.
+      returned: queried
+      type: int
+      sample: 300
+dns_settings:
+  description: System DNS configuration information.
+  returned: When C(dns-settings) is specified in C(gather_subset).
+  type: complex
+  contains:
+    description:
+      description:
+        - Description of the DNS configuration.
+      returned: queried
+      type: str
+      sample: DNS servers
+    name_servers:
+      description:
+        - List of DNS nameservers.
+      returned: queried
+      type: list
+      sample: ["8.8.8.8", "8.8.4.4"]
+    search:
+      description:
+        - List of DNS search domains.
+      returned: queried
+      type: list
+      sample: ["example.com", "corp.example.com"]
+    number_of_dots:
+      description:
+        - Number of dots before an initial absolute query.
+      returned: queried
+      type: int
+      sample: 1
+  sample: hash/dictionary of values
+ntp_settings:
+  description: System NTP configuration information.
+  returned: When C(ntp-settings) is specified in C(gather_subset).
+  type: complex
+  contains:
+    description:
+      description:
+        - Description of the NTP configuration.
+      returned: queried
+      type: str
+      sample: NTP servers
+    servers:
+      description:
+        - List of NTP servers.
+      returned: queried
+      type: list
+      sample: ["0.pool.ntp.org", "1.pool.ntp.org"]
+    timezone:
+      description:
+        - Timezone configured on the system.
+      returned: queried
+      type: str
+      sample: America/Los_Angeles
+  sample: hash/dictionary of values
+snmp_settings:
+  description: System SNMP configuration information.
+  returned: When C(snmp-settings) is specified in C(gather_subset).
+  type: complex
+  contains:
+    description:
+      description:
+        - Description of the SNMP configuration.
+      returned: queried
+      type: str
+      sample: SNMP settings
+    sys_contact:
+      description:
+        - System contact for SNMP.
+      returned: queried
+      type: str
+      sample: admin@example.com
+    sys_location:
+      description:
+        - System location for SNMP.
+      returned: queried
+      type: str
+      sample: DataCenter 1
+    allowed_addresses:
+      description:
+        - List of addresses allowed to access SNMP.
+      returned: queried
+      type: list
+      sample: ["127.", "10.0.0.0/8"]
+    communities:
+      description:
+        - List of SNMP community configurations.
+      returned: queried
+      type: list
+      sample: [{"name": "public", "access": "read-only"}]
+    traps:
+      description:
+        - List of SNMP trap destinations.
+      returned: queried
+      type: list
+      sample: [{"name": "trap1", "host": "10.1.1.1"}]
+    users:
+      description:
+        - List of SNMPv3 user configurations (without credentials).
+      returned: queried
+      type: list
+      sample: [{"name": "snmpuser", "authProtocol": "sha"}]
+  sample: hash/dictionary of values
 apm_access_profiles:
   description: Information about APM Access profiles.
   returned: When C(apm-access-profiles) is specified in C(gather_subset).
@@ -785,6 +1193,17 @@ client_ssl_profiles:
       returned: queried
       type: str
       sample: /Common/ca-chain.crt
+    cert_key_chain:
+      description:
+        - The cert-key-chain entries configured on the profile. Used by
+          profiles that store their certificate, key, and chain in a
+          cert-key-chain, such as EC certificates. When C(certificate_file),
+          C(key_file), or C(chain_file) are not set at the top level of the
+          profile, their values are taken from the first cert-key-chain entry.
+      returned: queried
+      type: list
+      elements: dict
+      sample: [{"name": "ec_test_ec_test_0", "cert": "/Common/ec_test", "key": "/Common/ec_test", "chain": "/Common/ec_test"}]
     ciphers:
       description:
         - Specifies a list of cipher names.
@@ -1226,6 +1645,42 @@ device_groups:
       type: bool
       sample: true
   sample: hash/dictionary of values
+dos_profiles:
+  description: DoS protection profile related information.
+  returned: When C(dos-profiles) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/my_dos_profile
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: my_dos_profile
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+      sample: /Common/dos
+    app_service:
+      description:
+        - The application service to which the profile belongs.
+      returned: queried
+      type: str
+      sample: /Common/my_app.app/my_app
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+      sample: My DoS profile
+  sample: hash/dictionary of values
 external_monitors:
   description: External monitor related information.
   returned: When C(external-monitors) is specified in C(gather_subset).
@@ -1365,7 +1820,7 @@ fasthttp_profiles:
       returned: queried
       type: int
       sample: 0
-    oneconnect_replenish':
+    oneconnect_replenish:
       description:
         - When C(true), specifies the system will not keep a steady-state maximum of
           connections to the back-end, unless the number of connections to the pool have
@@ -1978,6 +2433,132 @@ gateway_icmp_monitors:
       type: int
       sample: 0
   sample: hash/dictionary of values
+global_settings:
+  description: System global settings related information.
+  returned: When C(global-settings) is specified in C(gather_subset).
+  type: complex
+  contains:
+    auth_pam_dashboard_timeout:
+      description:
+        - PAM dashboard timeout in seconds.
+      returned: queried
+      type: int
+      sample: 0
+    auth_pam_idle_timeout:
+      description:
+        - PAM idle timeout in seconds.
+      returned: queried
+      type: int
+      sample: 1200
+    banner:
+      description:
+        - Whether the banner is enabled.
+      returned: queried
+      type: bool
+      sample: true
+    banner_text:
+      description:
+        - Text displayed in the banner.
+      returned: queried
+      type: str
+      sample: "Welcome to BIG-IP"
+    console_inactivity_timeout:
+      description:
+        - Console inactivity timeout in seconds.
+      returned: queried
+      type: int
+      sample: 0
+    custom_attribute:
+      description:
+        - Custom attribute string.
+      returned: queried
+      type: str
+      sample: "none"
+    file_check_interval:
+      description:
+        - File check interval in seconds.
+      returned: queried
+      type: int
+      sample: 30
+    file_check_period:
+      description:
+        - File check period in seconds.
+      returned: queried
+      type: int
+      sample: 24
+    gui_security_banner:
+      description:
+        - Whether the GUI security banner is enabled.
+      returned: queried
+      type: bool
+      sample: true
+    gui_security_banner_text:
+      description:
+        - Text displayed in the GUI security banner.
+      returned: queried
+      type: str
+      sample: "Authorized access only"
+    gui_setup:
+      description:
+        - Whether GUI setup is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    host_ip:
+      description:
+        - Host IP address.
+      returned: queried
+      type: str
+      sample: "192.168.1.1"
+    hostname:
+      description:
+        - Fully qualified hostname of the device.
+      returned: queried
+      type: str
+      sample: "bigip1.example.com"
+    lcd_display:
+      description:
+        - Whether the LCD display is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    led_alert:
+      description:
+        - Whether LED alerts are enabled.
+      returned: queried
+      type: bool
+      sample: false
+    mgmt_dhcp:
+      description:
+        - Whether management DHCP is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    net_reboot:
+      description:
+        - Whether network reboot is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    password_prompt:
+      description:
+        - Password prompt text.
+      returned: queried
+      type: str
+      sample: "Password"
+    quiet_boot:
+      description:
+        - Whether quiet boot is enabled.
+      returned: queried
+      type: bool
+      sample: true
+    timezone:
+      description:
+        - Timezone configured on the device.
+      returned: queried
+      type: str
+      sample: "UTC"
+  sample: hash/dictionary of values
 gtm_pools:
   description:
     - GTM pool related information.
@@ -2464,6 +3045,373 @@ gtm_topology_regions:
           returned: when configured for the region member.
           sample: /Common/FOO_ISP
       sample: hash/dictionary of values
+  sample: hash/dictionary of values
+gtm_datacenters:
+  description:
+    - GTM datacenter related information.
+  returned: When C(gtm-datacenters) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/dc1
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: dc1
+    description:
+      description:
+        - Description of the datacenter.
+      returned: queried
+      type: str
+    location:
+      description:
+        - Location of the datacenter.
+      returned: queried
+      type: str
+    contact:
+      description:
+        - Contact person for the datacenter.
+      returned: queried
+      type: str
+    enabled:
+      description:
+        - Specifies if the datacenter is enabled.
+      returned: queried
+      type: bool
+    disabled:
+      description:
+        - Specifies if the datacenter is disabled.
+      returned: queried
+      type: bool
+  sample: hash/dictionary of values
+gtm_listeners:
+  description:
+    - GTM listener related information.
+  returned: When C(gtm-listeners) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/listener1
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: listener1
+    description:
+      description:
+        - Description of the listener.
+      returned: queried
+      type: str
+    address:
+      description:
+        - IP address of the listener.
+      returned: queried
+      type: str
+    auto_lasthop:
+      description:
+        - Auto lasthop setting for the listener.
+      returned: queried
+      type: str
+    enabled:
+      description:
+        - Specifies if the listener is enabled.
+      returned: queried
+      type: bool
+    disabled:
+      description:
+        - Specifies if the listener is disabled.
+      returned: queried
+      type: bool
+    ip_protocol:
+      description:
+        - IP protocol of the listener.
+      returned: queried
+      type: str
+    mask:
+      description:
+        - Netmask of the listener.
+      returned: queried
+      type: str
+    port:
+      description:
+        - Port of the listener.
+      returned: queried
+      type: int
+    translate_address:
+      description:
+        - Specifies if address translation is enabled.
+      returned: queried
+      type: bool
+    translate_port:
+      description:
+        - Specifies if port translation is enabled.
+      returned: queried
+      type: bool
+    vlans:
+      description:
+        - VLANs assigned to the listener.
+      returned: queried
+      type: list
+    vlans_disabled:
+      description:
+        - Specifies if VLANs are disabled.
+      returned: queried
+      type: bool
+    vlans_enabled:
+      description:
+        - Specifies if VLANs are enabled.
+      returned: queried
+      type: bool
+  sample: hash/dictionary of values
+gtm_http_monitors:
+  description: GTM HTTP monitor related information.
+  returned: When any of C(gtm-monitors) or C(gtm-http-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/gtm_http
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: gtm_http
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+    destination:
+      description:
+        - Destination of the monitor.
+      returned: queried
+      type: str
+    ignore_down_response:
+      description:
+        - Specifies whether the monitor ignores down responses.
+      returned: queried
+      type: bool
+    interval:
+      description:
+        - Check interval in seconds.
+      returned: queried
+      type: int
+    ip_dscp:
+      description:
+        - DSCP value.
+      returned: queried
+      type: int
+    probe_timeout:
+      description:
+        - Probe timeout in seconds.
+      returned: queried
+      type: int
+    receive_string:
+      description:
+        - Text string expected from response.
+      returned: queried
+      type: str
+    reverse:
+      description:
+        - Whether monitor operates in reverse mode.
+      returned: queried
+      type: bool
+    send_string:
+      description:
+        - Text string sent to resource.
+      returned: queried
+      type: str
+    timeout:
+      description:
+        - Timeout in seconds.
+      returned: queried
+      type: int
+    transparent:
+      description:
+        - Whether monitor operates in transparent mode.
+      returned: queried
+      type: bool
+  sample: hash/dictionary of values
+gtm_https_monitors:
+  description: GTM HTTPS monitor related information.
+  returned: When any of C(gtm-monitors) or C(gtm-https-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/gtm_https
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: gtm_https
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+    destination:
+      description:
+        - Destination of the monitor.
+      returned: queried
+      type: str
+    ignore_down_response:
+      description:
+        - Specifies whether the monitor ignores down responses.
+      returned: queried
+      type: bool
+    interval:
+      description:
+        - Check interval in seconds.
+      returned: queried
+      type: int
+    ip_dscp:
+      description:
+        - DSCP value.
+      returned: queried
+      type: int
+    probe_timeout:
+      description:
+        - Probe timeout in seconds.
+      returned: queried
+      type: int
+    receive_string:
+      description:
+        - Text string expected from response.
+      returned: queried
+      type: str
+    reverse:
+      description:
+        - Whether monitor operates in reverse mode.
+      returned: queried
+      type: bool
+    send_string:
+      description:
+        - Text string sent to resource.
+      returned: queried
+      type: str
+    ssl_profile:
+      description:
+        - SSL profile used by monitor.
+      returned: queried
+      type: str
+    timeout:
+      description:
+        - Timeout in seconds.
+      returned: queried
+      type: int
+    transparent:
+      description:
+        - Whether monitor operates in transparent mode.
+      returned: queried
+      type: bool
+  sample: hash/dictionary of values
+gtm_tcp_monitors:
+  description: GTM TCP monitor related information.
+  returned: When any of C(gtm-monitors) or C(gtm-tcp-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/gtm_tcp
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: gtm_tcp
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+    destination:
+      description:
+        - Destination of the monitor.
+      returned: queried
+      type: str
+    ignore_down_response:
+      description:
+        - Specifies whether the monitor ignores down responses.
+      returned: queried
+      type: bool
+    interval:
+      description:
+        - Check interval in seconds.
+      returned: queried
+      type: int
+    ip_dscp:
+      description:
+        - DSCP value.
+      returned: queried
+      type: int
+    probe_timeout:
+      description:
+        - Probe timeout in seconds.
+      returned: queried
+      type: int
+    receive_string:
+      description:
+        - Text string expected from response.
+      returned: queried
+      type: str
+    reverse:
+      description:
+        - Whether monitor operates in reverse mode.
+      returned: queried
+      type: bool
+    send_string:
+      description:
+        - Text string sent to resource.
+      returned: queried
+      type: str
+    timeout:
+      description:
+        - Timeout in seconds.
+      returned: queried
+      type: int
+    transparent:
+      description:
+        - Whether monitor operates in transparent mode.
+      returned: queried
+      type: bool
   sample: hash/dictionary of values
 http_monitors:
   description: HTTP monitor related information.
@@ -2998,6 +3946,72 @@ http_profiles:
       returned: queried
       type: str
       sample: preserve
+  sample: hash/dictionary of values
+httpd_settings:
+  description: HTTPD settings related information.
+  returned: When C(httpd-settings) is specified in C(gather_subset).
+  type: complex
+  contains:
+    allow:
+      description:
+        - List of IP addresses, subnets, or keywords allowed to access HTTPD.
+      returned: queried
+      type: list
+      sample: ["all"]
+    auth_pam_dashboard_timeout:
+      description:
+        - PAM dashboard timeout in seconds.
+      returned: queried
+      type: int
+      sample: 0
+    auth_pam_idle_timeout:
+      description:
+        - PAM idle timeout in seconds.
+      returned: queried
+      type: int
+      sample: 1200
+    fast_cgi_timeout:
+      description:
+        - FastCGI timeout in seconds.
+      returned: queried
+      type: int
+      sample: 300
+    hostname_lookup:
+      description:
+        - Whether hostname lookup is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    include:
+      description:
+        - Custom HTTPD configuration include text.
+      returned: queried
+      type: str
+      sample: ""
+    log_level:
+      description:
+        - Log level for HTTPD service.
+      returned: queried
+      type: str
+      sample: "warn"
+    max_clients:
+      description:
+        - Maximum number of clients allowed by HTTPD.
+      returned: queried
+      type: int
+      sample: 10
+    ssl_ciphersuite:
+      description:
+        - List of SSL cipher suites accepted by HTTPD.
+      returned: queried
+      type: list
+      sample: ["ECDHE-RSA-AES128-GCM-SHA256", "ECDHE-RSA-AES256-GCM-SHA384"]
+    ssl_protocol:
+      description:
+        - SSL protocols accepted by HTTPD.
+      returned: queried
+      type: str
+      sample: "all -SSLv2 -SSLv3 -TLSv1"
   sample: hash/dictionary of values
 iapp_services:
   description: iApp v1 service related information.
@@ -4069,7 +5083,7 @@ ltm_policies:
               returned: when defined in the condition.
               type: bool
               sample: true
-            values:
+            condition_values:
               description:
                 - The specified values will be matched on.
               returned: when defined in the condition.
@@ -4110,6 +5124,48 @@ management_routes:
     mtu:
       description:
         - The maximum transmission unit for the management interface.
+      returned: queried
+      type: str
+      sample: 0
+    network:
+      description:
+        - The destination subnet and netmask, also specified as default or default-inet6.
+      returned: queried
+      type: str
+      sample: default
+  sample: hash/dictionary of values
+static_routes:
+  description: Static route related information.
+  returned: When C(static-routes) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/default
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: default
+    description:
+      description:
+        - User defined description of the route.
+      returned: queried
+      type: str
+      sample: route-1-external
+    gateway:
+      description:
+        - The gateway IP address through which the system forwards packets to the destination.
+      returned: queried
+      type: str
+      sample: 192.168.0.1
+    mtu:
+      description:
+        - The maximum transmission unit for the route.
       returned: queried
       type: str
       sample: 0
@@ -4959,6 +6015,120 @@ server_ssl_profiles:
       type: str
       sample: drop
   sample: hash/dictionary of values
+snat_pools:
+  description: SNAT pool related information.
+  returned: When C(snat-pools) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/my_snat_pool
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: my_snat_pool
+    description:
+      description:
+        - Description of the SNAT pool.
+      returned: queried
+      type: str
+      sample: My SNAT pool
+    members:
+      description:
+        - Members of the SNAT pool.
+      returned: queried
+      type: list
+      sample: ["/Common/10.10.10.10", "/Common/20.20.20.20"]
+  sample: hash/dictionary of values
+snat_translations:
+  description: SNAT translation related information.
+  returned: When C(snat-translations) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/10.10.10.10
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: 10.10.10.10
+    address:
+      description:
+        - IP address of the SNAT translation.
+      returned: queried
+      type: str
+      sample: 10.10.10.10
+    arp:
+      description:
+        - Whether ARP is enabled for the SNAT translation.
+      returned: queried
+      type: bool
+      sample: true
+    arp_enabled:
+      description:
+        - Whether ARP is enabled for the SNAT translation.
+      returned: queried
+      type: bool
+      sample: true
+    connection_limit:
+      description:
+        - Connection limit for the SNAT translation.
+      returned: queried
+      type: int
+      sample: 0
+    description:
+      description:
+        - Description of the SNAT translation.
+      returned: queried
+      type: str
+      sample: My description
+    enabled:
+      description:
+        - Whether the SNAT translation is enabled.
+      returned: queried
+      type: bool
+      sample: true
+    inherited_traffic_group:
+      description:
+        - Whether the traffic group is inherited from the parent folder.
+      returned: queried
+      type: bool
+      sample: false
+    ip_idle_timeout:
+      description:
+        - IP idle timeout in seconds or indefinite.
+      returned: queried
+      type: str
+      sample: 50
+    tcp_idle_timeout:
+      description:
+        - TCP idle timeout in seconds or indefinite.
+      returned: queried
+      type: str
+      sample: 20
+    traffic_group:
+      description:
+        - Traffic group on which the SNAT translation is active.
+      returned: queried
+      type: str
+      sample: /Common/traffic-group-1
+    udp_idle_timeout:
+      description:
+        - UDP idle timeout in seconds or indefinite.
+      returned: queried
+      type: str
+      sample: 100
+  sample: hash/dictionary of values
 software_hotfixes:
   description: List of software hotfixes.
   returned: When C(software-hotfixes) is specified in C(gather_subset).
@@ -5159,6 +6329,60 @@ software_volumes:
       returned: queried
       type: str
       sample: 13.1.0.4
+  sample: hash/dictionary of values
+sshd_settings:
+  description: SSHD settings related information.
+  returned: When C(sshd-settings) is specified in C(gather_subset).
+  type: complex
+  contains:
+    allow:
+      description:
+        - List of IP addresses, subnets, or keywords allowed to access SSHD.
+      returned: queried
+      type: list
+      sample: ["ALL"]
+    banner:
+      description:
+        - Whether the SSHD banner is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    banner_text:
+      description:
+        - Text displayed in the SSHD banner.
+      returned: queried
+      type: str
+      sample: "Welcome"
+    fips_cipher_version:
+      description:
+        - FIPS cipher version for SSHD.
+      returned: queried
+      type: int
+      sample: 0
+    inactivity_timeout:
+      description:
+        - Inactivity timeout in seconds.
+      returned: queried
+      type: int
+      sample: 0
+    include:
+      description:
+        - Custom SSHD configuration include text.
+      returned: queried
+      type: str
+      sample: ""
+    log_level:
+      description:
+        - Log level for SSHD service.
+      returned: queried
+      type: str
+      sample: "info"
+    login:
+      description:
+        - Whether login to SSHD is enabled.
+      returned: queried
+      type: bool
+      sample: true
   sample: hash/dictionary of values
 ssl_certs:
   description: SSL certificate related information.
@@ -5607,6 +6831,618 @@ system_info:
       returned: queried
       type: int
       sample: 603202
+  sample: hash/dictionary of values
+dns_monitors:
+  description: DNS monitor related information.
+  returned: When C(dns-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/dns
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: dns
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+      sample: tcp
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+      sample: My DNS monitor
+    adaptive:
+      description:
+        - Whether adaptive response time monitoring is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    adaptive_divergence_type:
+      description:
+        - Specifies whether the adaptive divergence value is relative or absolute.
+      returned: queried
+      type: str
+      sample: relative
+    adaptive_divergence_value:
+      description:
+        - Specifies how far from mean latency each monitor probe is allowed to be.
+      returned: queried
+      type: int
+      sample: 25
+    adaptive_limit:
+      description:
+        - Specifies the hard limit in milliseconds for probe response time.
+      returned: queried
+      type: int
+      sample: 200
+    adaptive_sampling_timespan:
+      description:
+        - Specifies the size of the sliding window in seconds.
+      returned: queried
+      type: int
+      sample: 300
+    destination:
+      description:
+        - Specifies the IP address and port of the monitored resource.
+      returned: queried
+      type: str
+      sample: "*:53"
+    interval:
+      description:
+        - Specifies the frequency of monitor checks in seconds.
+      returned: queried
+      type: int
+      sample: 5
+    ip_dscp:
+      description:
+        - Specifies the differentiated services code point (DSCP).
+      returned: queried
+      type: int
+      sample: 0
+    manual_resume:
+      description:
+        - Specifies whether the system automatically changes resource status to up.
+      returned: queried
+      type: bool
+      sample: false
+    reverse:
+      description:
+        - Specifies whether the monitor operates in reverse mode.
+      returned: queried
+      type: bool
+      sample: false
+    time_until_up:
+      description:
+        - Specifies time in seconds after first successful response before node is marked up.
+      returned: queried
+      type: int
+      sample: 0
+    timeout:
+      description:
+        - Specifies the number of seconds the target has to respond.
+      returned: queried
+      type: int
+      sample: 16
+    transparent:
+      description:
+        - Specifies whether the monitor operates in transparent mode.
+      returned: queried
+      type: bool
+      sample: false
+    up_interval:
+      description:
+        - Specifies the frequency of monitor checks when the resource is up in seconds.
+      returned: queried
+      type: int
+      sample: 0
+    query_name:
+      description:
+        - Specifies the domain name to query.
+      returned: queried
+      type: str
+      sample: example.com
+    qtype:
+      description:
+        - Specifies the DNS query type.
+      returned: queried
+      type: str
+      sample: a
+    receive_string:
+      description:
+        - Specifies the string to expect in the DNS response.
+      returned: queried
+      type: str
+      sample: NOERROR
+    send_string:
+      description:
+        - Specifies the string to send in the DNS query.
+      returned: queried
+      type: str
+      sample: example.com
+  sample: hash/dictionary of values
+ftp_monitors:
+  description: FTP monitor related information.
+  returned: When C(ftp-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/ftp
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: ftp
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+      sample: tcp
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+      sample: My FTP monitor
+    adaptive:
+      description:
+        - Whether adaptive response time monitoring is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    destination:
+      description:
+        - Specifies the IP address and port of the monitored resource.
+      returned: queried
+      type: str
+      sample: "*:21"
+    interval:
+      description:
+        - Specifies the frequency of monitor checks in seconds.
+      returned: queried
+      type: int
+      sample: 5
+    manual_resume:
+      description:
+        - Specifies whether the system automatically changes resource status to up.
+      returned: queried
+      type: bool
+      sample: false
+    reverse:
+      description:
+        - Specifies whether the monitor operates in reverse mode.
+      returned: queried
+      type: bool
+      sample: false
+    timeout:
+      description:
+        - Specifies the number of seconds the target has to respond.
+      returned: queried
+      type: int
+      sample: 16
+    transparent:
+      description:
+        - Specifies whether the monitor operates in transparent mode.
+      returned: queried
+      type: bool
+      sample: false
+    receive_string:
+      description:
+        - Specifies the string to expect in the FTP response.
+      returned: queried
+      type: str
+      sample: "220"
+    send_string:
+      description:
+        - Specifies the string to send to the FTP server.
+      returned: queried
+      type: str
+      sample: "USER"
+  sample: hash/dictionary of values
+ldap_monitors:
+  description: LDAP monitor related information.
+  returned: When C(ldap-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/ldap
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: ldap
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+      sample: tcp
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+      sample: My LDAP monitor
+    adaptive:
+      description:
+        - Whether adaptive response time monitoring is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    destination:
+      description:
+        - Specifies the IP address and port of the monitored resource.
+      returned: queried
+      type: str
+      sample: "*:389"
+    interval:
+      description:
+        - Specifies the frequency of monitor checks in seconds.
+      returned: queried
+      type: int
+      sample: 5
+    manual_resume:
+      description:
+        - Specifies whether the system automatically changes resource status to up.
+      returned: queried
+      type: bool
+      sample: false
+    reverse:
+      description:
+        - Specifies whether the monitor operates in reverse mode.
+      returned: queried
+      type: bool
+      sample: false
+    timeout:
+      description:
+        - Specifies the number of seconds the target has to respond.
+      returned: queried
+      type: int
+      sample: 16
+    transparent:
+      description:
+        - Specifies whether the monitor operates in transparent mode.
+      returned: queried
+      type: bool
+      sample: false
+    base:
+      description:
+        - Specifies the base DN for the LDAP search.
+      returned: queried
+      type: str
+      sample: cn=monitor
+    filter:
+      description:
+        - Specifies the LDAP search filter.
+      returned: queried
+      type: str
+      sample: "objectClass=*"
+    mandatory_attributes:
+      description:
+        - Specifies whether mandatory attributes must be present.
+      returned: queried
+      type: bool
+      sample: true
+    security:
+      description:
+        - Specifies the security mode for the LDAP connection.
+      returned: queried
+      type: str
+      sample: none
+    receive_string:
+      description:
+        - Specifies the string to expect in the LDAP response.
+      returned: queried
+      type: str
+      sample: "success"
+    send_string:
+      description:
+        - Specifies the string to send to the LDAP server.
+      returned: queried
+      type: str
+      sample: "test"
+  sample: hash/dictionary of values
+sip_monitors:
+  description: SIP monitor related information.
+  returned: When C(sip-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/sip
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: sip
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+      sample: tcp
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+      sample: My SIP monitor
+    adaptive:
+      description:
+        - Whether adaptive response time monitoring is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    destination:
+      description:
+        - Specifies the IP address and port of the monitored resource.
+      returned: queried
+      type: str
+      sample: "*:5060"
+    interval:
+      description:
+        - Specifies the frequency of monitor checks in seconds.
+      returned: queried
+      type: int
+      sample: 5
+    manual_resume:
+      description:
+        - Specifies whether the system automatically changes resource status to up.
+      returned: queried
+      type: bool
+      sample: false
+    timeout:
+      description:
+        - Specifies the number of seconds the target has to respond.
+      returned: queried
+      type: int
+      sample: 16
+    transparent:
+      description:
+        - Specifies whether the monitor operates in transparent mode.
+      returned: queried
+      type: bool
+      sample: false
+    mode:
+      description:
+        - Specifies the SIP mode.
+      returned: queried
+      type: str
+      sample: tcp
+    receive_string:
+      description:
+        - Specifies the string to expect in the SIP response.
+      returned: queried
+      type: str
+      sample: "200"
+    send_string:
+      description:
+        - Specifies the string to send to the SIP server.
+      returned: queried
+      type: str
+      sample: "OPTIONS"
+  sample: hash/dictionary of values
+smtp_monitors:
+  description: SMTP monitor related information.
+  returned: When C(smtp-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/smtp
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: smtp
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+      sample: tcp
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+      sample: My SMTP monitor
+    adaptive:
+      description:
+        - Whether adaptive response time monitoring is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    destination:
+      description:
+        - Specifies the IP address and port of the monitored resource.
+      returned: queried
+      type: str
+      sample: "*:25"
+    interval:
+      description:
+        - Specifies the frequency of monitor checks in seconds.
+      returned: queried
+      type: int
+      sample: 5
+    manual_resume:
+      description:
+        - Specifies whether the system automatically changes resource status to up.
+      returned: queried
+      type: bool
+      sample: false
+    timeout:
+      description:
+        - Specifies the number of seconds the target has to respond.
+      returned: queried
+      type: int
+      sample: 16
+    transparent:
+      description:
+        - Specifies whether the monitor operates in transparent mode.
+      returned: queried
+      type: bool
+      sample: false
+    domain:
+      description:
+        - Specifies the domain name for the SMTP server.
+      returned: queried
+      type: str
+      sample: example.com
+    receive_string:
+      description:
+        - Specifies the string to expect in the SMTP response.
+      returned: queried
+      type: str
+      sample: "220"
+    send_string:
+      description:
+        - Specifies the string to send to the SMTP server.
+      returned: queried
+      type: str
+      sample: "HELLO"
+  sample: hash/dictionary of values
+udp_monitors:
+  description: UDP monitor related information.
+  returned: When C(udp-monitors) is specified in C(gather_subset).
+  type: complex
+  contains:
+    full_path:
+      description:
+        - Full name of the resource as known to the BIG-IP.
+      returned: queried
+      type: str
+      sample: /Common/udp
+    name:
+      description:
+        - Relative name of the resource in the BIG-IP.
+      returned: queried
+      type: str
+      sample: udp
+    parent:
+      description:
+        - Profile from which this profile inherits settings.
+      returned: queried
+      type: str
+      sample: tcp
+    description:
+      description:
+        - Description of the resource.
+      returned: queried
+      type: str
+      sample: My UDP monitor
+    adaptive:
+      description:
+        - Whether adaptive response time monitoring is enabled.
+      returned: queried
+      type: bool
+      sample: false
+    adaptive_divergence_type:
+      description:
+        - Specifies whether the adaptive divergence value is relative or absolute.
+      returned: queried
+      type: str
+      sample: relative
+    adaptive_divergence_value:
+      description:
+        - Specifies how far from mean latency each monitor probe is allowed to be.
+      returned: queried
+      type: int
+      sample: 25
+    adaptive_limit:
+      description:
+        - Specifies the hard limit in milliseconds for probe response time.
+      returned: queried
+      type: int
+      sample: 200
+    adaptive_sampling_timespan:
+      description:
+        - Specifies the size of the sliding window in seconds.
+      returned: queried
+      type: int
+      sample: 300
+    destination:
+      description:
+        - Specifies the IP address and port of the monitored resource.
+      returned: queried
+      type: str
+      sample: "*:*"
+    interval:
+      description:
+        - Specifies the frequency of monitor checks in seconds.
+      returned: queried
+      type: int
+      sample: 5
+    ip_dscp:
+      description:
+        - Specifies the differentiated services code point (DSCP).
+      returned: queried
+      type: int
+      sample: 0
+    manual_resume:
+      description:
+        - Specifies whether the system automatically changes resource status to up.
+      returned: queried
+      type: bool
+      sample: false
+    reverse:
+      description:
+        - Specifies whether the monitor operates in reverse mode.
+      returned: queried
+      type: bool
+      sample: false
+    time_until_up:
+      description:
+        - Specifies time in seconds after first successful response before node is marked up.
+      returned: queried
+      type: int
+      sample: 0
+    timeout:
+      description:
+        - Specifies the number of seconds the target has to respond.
+      returned: queried
+      type: int
+      sample: 16
+    transparent:
+      description:
+        - Specifies whether the monitor operates in transparent mode.
+      returned: queried
+      type: bool
+      sample: false
+    up_interval:
+      description:
+        - Specifies the frequency of monitor checks when the resource is up in seconds.
+      returned: queried
+      type: int
+      sample: 0
   sample: hash/dictionary of values
 tcp_monitors:
   description: TCP monitor related information.
@@ -7612,9 +9448,6 @@ from ansible.module_utils.basic import (
     AnsibleModule, env_fallback
 )
 from ansible.module_utils.parsing.convert_bool import BOOLEANS_TRUE
-from ansible.module_utils.six import (
-    iteritems, string_types
-)
 from ansible.module_utils.urls import urlparse
 
 from ansible.module_utils.connection import Connection
@@ -7683,7 +9516,7 @@ class BaseManager(object):  # pragma: no cover
 class Parameters(AnsibleF5Parameters):  # pragma: no cover
     @property
     def gather_subset(self):
-        if isinstance(self._values['gather_subset'], string_types):
+        if isinstance(self._values['gather_subset'], str):
             self._values['gather_subset'] = [self._values['gather_subset']]
         elif not isinstance(self._values['gather_subset'], list):
             raise F5ModuleError(
@@ -7773,6 +9606,134 @@ class ApmAccessProfileFactManager(BaseManager):
         return response['contents'].get('items', [])
 
 
+class PersistenceUniversalParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'timeout',
+    ]
+
+
+class PersistenceUniversalFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(PersistenceUniversalFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(persistence_universal=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = PersistenceUniversalParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/persistence/universal"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class PersistenceHashParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'timeout',
+    ]
+
+
+class PersistenceHashFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(PersistenceHashFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(persistence_hash=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = PersistenceHashParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/persistence/hash"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
 class ApmAccessPolicyFactParameters(BaseParameters):
     api_map = {
         'fullPath': 'full_path',
@@ -7810,7 +9771,7 @@ class ApmAccessPolicyFactManager(BaseManager):
         results = []
         collection = self.increment_read()
         for resource in collection:
-            params = ApmAccessProfileFactParameters(params=resource)
+            params = ApmAccessPolicyFactParameters(params=resource)
             results.append(params)
         return results
 
@@ -8048,7 +10009,7 @@ class AsmPolicyFactParameters(BaseParameters):
     ]
 
     def _morph_keys(self, key_map, item):
-        for k, v in iteritems(key_map):
+        for k, v in key_map.items():
             item[v] = item.pop(k, None)
         result = self._filter_params(item)
         return result
@@ -8574,7 +10535,8 @@ class ClientSslProfilesParameters(BaseParameters):
         'sslForwardProxy': 'forward_proxy_enabled',
         'proxyCaPassphrase': 'forward_proxy_ca_passphrase',
         'proxyCaCert': 'forward_proxy_ca_certificate_file',
-        'proxyCaKey': 'forward_proxy_ca_key_file'
+        'proxyCaKey': 'forward_proxy_ca_key_file',
+        'certKeyChain': 'cert_key_chain'
     }
 
     returnables = [
@@ -8590,6 +10552,7 @@ class ClientSslProfilesParameters(BaseParameters):
         'certificate_file',
         'key_file',
         'chain_file',
+        'cert_key_chain',
         'ciphers',
         'crl_file',
         'parent',
@@ -8736,23 +10699,27 @@ class ClientSslProfilesParameters(BaseParameters):
             return None
         return self._values['ca_file']
 
+    def _cert_key_chain_value(self, key, field):
+        # EC profiles store their material in cert-key-chain rather than top-level fields
+        value = self._values[key]
+        if value not in [None, 'none']:
+            return value
+        for entry in self._values['cert_key_chain'] or []:
+            if entry.get(field) not in [None, 'none']:
+                return entry[field]
+        return None
+
     @property
     def certificate_file(self):
-        if self._values['certificate_file'] in [None, 'none']:
-            return None
-        return self._values['certificate_file']
+        return self._cert_key_chain_value('certificate_file', 'cert')
 
     @property
     def key_file(self):
-        if self._values['key_file'] in [None, 'none']:
-            return None
-        return self._values['key_file']
+        return self._cert_key_chain_value('key_file', 'key')
 
     @property
     def chain_file(self):
-        if self._values['chain_file'] in [None, 'none']:
-            return None
-        return self._values['chain_file']
+        return self._cert_key_chain_value('chain_file', 'chain')
 
     @property
     def crl_file(self):
@@ -8850,7 +10817,7 @@ class ClientSslProfilesFactManager(BaseManager):
 
     def read_collection_from_device(self, skip=0):
         uri = "/mgmt/tm/ltm/profile/client-ssl"
-        query = f"?$top={self.module.params['data_increment']}&" \
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
                 f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
         response = self.client.get(uri + query)
 
@@ -9269,7 +11236,7 @@ class ExternalMonitorsParameters(BaseParameters):
         if self._values['variables'] is None:
             return None
         result = {}
-        for k, v in iteritems(self._values['variables']):
+        for k, v in self._values['variables'].items():
             k = k.replace('userDefined ', '').strip()
             result[k] = v
         return result
@@ -11202,6 +13169,353 @@ class GtmTopologyRegionFactManager(BaseManager):
         return response['contents'].get('items', [])
 
 
+class GtmDatacentersParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'location',
+        'contact',
+        'enabled',
+        'disabled',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+
+class GtmDatacentersFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(GtmDatacentersFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(gtm_datacenters=facts)
+        return result
+
+    def _exec_module(self):
+        if 'gtm' not in self.provisioned_modules:
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = GtmDatacentersParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/gtm/datacenter"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class GtmListenersParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'autoLasthop': 'auto_lasthop',
+        'ipProtocol': 'ip_protocol',
+        'translateAddress': 'translate_address',
+        'translatePort': 'translate_port',
+        'vlansDisabled': 'vlans_disabled',
+        'vlansEnabled': 'vlans_enabled',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'address',
+        'auto_lasthop',
+        'enabled',
+        'disabled',
+        'ip_protocol',
+        'mask',
+        'port',
+        'translate_address',
+        'translate_port',
+        'vlans',
+        'vlans_disabled',
+        'vlans_enabled',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def translate_address(self):
+        return flatten_boolean(self._values['translate_address'])
+
+    @property
+    def translate_port(self):
+        return flatten_boolean(self._values['translate_port'])
+
+    @property
+    def vlans_disabled(self):
+        return flatten_boolean(self._values['vlans_disabled'])
+
+    @property
+    def vlans_enabled(self):
+        return flatten_boolean(self._values['vlans_enabled'])
+
+
+class GtmListenersFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(GtmListenersFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(gtm_listeners=facts)
+        return result
+
+    def _exec_module(self):
+        if 'gtm' not in self.provisioned_modules:
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = GtmListenersParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/gtm/listener"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class GtmMonitorsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'defaultsFrom': 'parent',
+        'ignoreDownResponse': 'ignore_down_response',
+        'ipDscp': 'ip_dscp',
+        'probeTimeout': 'probe_timeout',
+        'recv': 'receive_string',
+        'send': 'send_string',
+        'sslProfile': 'ssl_profile',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'destination',
+        'ignore_down_response',
+        'interval',
+        'ip_dscp',
+        'probe_timeout',
+        'receive_string',
+        'reverse',
+        'send_string',
+        'timeout',
+        'transparent',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def ignore_down_response(self):
+        return flatten_boolean(self._values['ignore_down_response'])
+
+    @property
+    def reverse(self):
+        return flatten_boolean(self._values['reverse'])
+
+    @property
+    def transparent(self):
+        return flatten_boolean(self._values['transparent'])
+
+
+class GtmHttpMonitorsParameters(GtmMonitorsParameters):
+    pass
+
+
+class GtmHttpsMonitorsParameters(GtmMonitorsParameters):
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'destination',
+        'ignore_down_response',
+        'interval',
+        'ip_dscp',
+        'probe_timeout',
+        'receive_string',
+        'reverse',
+        'send_string',
+        'ssl_profile',
+        'timeout',
+        'transparent',
+    ]
+
+
+class GtmTcpMonitorsParameters(GtmMonitorsParameters):
+    pass
+
+
+class GtmMonitorsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        self._kwargs = kwargs
+        super(GtmMonitorsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        results = dict()
+        sub_managers = [
+            GtmHttpMonitorsFactManager(**self._kwargs),
+            GtmHttpsMonitorsFactManager(**self._kwargs),
+            GtmTcpMonitorsFactManager(**self._kwargs),
+        ]
+        for mgr in sub_managers:
+            mgr.provisioned_modules = self.provisioned_modules
+            results.update(mgr.exec_module())
+        return results
+
+    def _exec_module(self):
+        if 'gtm' not in self.provisioned_modules:
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = self.parameter_class(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = self.uri
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class GtmHttpMonitorsFactManager(GtmMonitorsFactManager):
+    uri = "/mgmt/tm/gtm/monitor/http"
+    parameter_class = GtmHttpMonitorsParameters
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(gtm_http_monitors=facts)
+        return result
+
+
+class GtmHttpsMonitorsFactManager(GtmMonitorsFactManager):
+    uri = "/mgmt/tm/gtm/monitor/https"
+    parameter_class = GtmHttpsMonitorsParameters
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(gtm_https_monitors=facts)
+        return result
+
+
+class GtmTcpMonitorsFactManager(GtmMonitorsFactManager):
+    uri = "/mgmt/tm/gtm/monitor/tcp"
+    parameter_class = GtmTcpMonitorsParameters
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(gtm_tcp_monitors=facts)
+        return result
+
+
 class HttpMonitorsParameters(BaseParameters):
     api_map = {
         'fullPath': 'full_path',
@@ -12156,6 +14470,146 @@ class InternalDataGroupsFactManager(BaseManager):
         return response['contents'].get('items', [])
 
 
+class DosProfilesParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'appService': 'app_service',
+        'defaultsFrom': 'parent',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'app_service',
+        'description',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+
+class DosProfilesFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(DosProfilesFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(dos_profiles=facts)
+        return result
+
+    def _exec_module(self):
+        # The security/dos endpoint returns 400 unless one of these is provisioned.
+        if not {'afm', 'asm', 'fps', 'dos'} & set(self.provisioned_modules):
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = DosProfilesParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/security/dos/profile"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class ExternalDataGroupsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path'
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'type',
+        'records'
+    ]
+
+
+class ExternalDataGroupsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(ExternalDataGroupsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(external_data_groups=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = ExternalDataGroupsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/data-group/external"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
 class IrulesParameters(BaseParameters):
     api_map = {
         'fullPath': 'full_path',
@@ -12683,7 +15137,7 @@ class LtmPoolsParameters(BaseParameters):
             else:
                 member['state'] = 'disabled'
             self._remove_internal_keywords(member)
-            member = dict([(k, v) for k, v in iteritems(member) if v is not None])
+            member = dict([(k, v) for k, v in member.items() if v is not None])
             result.append(member)
         return result
 
@@ -12840,7 +15294,7 @@ class LtmPolicyParameters(BaseParameters):
             return result
         exclude_keys = ["poolReference", "name"]
         for action in actions['items']:
-            tmp = dict((k, v) for k, v in iteritems(action) if v != 0 and k not in exclude_keys)
+            tmp = dict((k, v) for k, v in action.items() if v != 0 and k not in exclude_keys)
             self._remove_internal_keywords(tmp)
             result.append(self._filter_params(tmp))
         return result
@@ -13835,6 +16289,200 @@ class ServerSslProfilesFactManager(BaseManager):
         return response['contents'].get('items', [])
 
 
+class PersistenceCookieParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'cookieName': 'cookie_name',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'timeout',
+        'cookie_name',
+    ]
+
+
+class PersistenceCookieFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(PersistenceCookieFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(persistence_cookie=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = PersistenceCookieParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/persistence/cookie"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class PersistenceSourceAddrParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'timeout',
+    ]
+
+
+class PersistenceSourceAddrFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(PersistenceSourceAddrFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(persistence_source_addr=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = PersistenceSourceAddrParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/persistence/source-addr"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class PersistenceSslParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'timeout',
+    ]
+
+
+class PersistenceSslFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(PersistenceSslFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(persistence_ssl=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = PersistenceSslParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/persistence/ssl"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
 class SoftwareVolumesParameters(BaseParameters):
     api_map = {
         'fullPath': 'full_path',
@@ -14546,7 +17194,7 @@ class SystemInfoParameters(BaseParameters):
         if self._values['hardware-version'] is None:
             return None
         self._transform_name_attribute(self._values['hardware-version'])
-        result = [v for k, v in iteritems(self._values['hardware-version'])]
+        result = [v for k, v in self._values['hardware-version'].items()]
         return result
 
     def _transform_name_attribute(self, entry):
@@ -14863,6 +17511,601 @@ class TSFactManager(BaseManager):
 
         if response['contents'].get('message'):
             return [dict(declaration=response['contents']['declaration'])]
+
+
+class DnsMonitorsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'defaultsFrom': 'parent',
+        'adaptiveDivergenceType': 'adaptive_divergence_type',
+        'adaptiveDivergenceValue': 'adaptive_divergence_value',
+        'adaptiveLimit': 'adaptive_limit',
+        'adaptiveSamplingTimespan': 'adaptive_sampling_timespan',
+        'ipDscp': 'ip_dscp',
+        'manualResume': 'manual_resume',
+        'timeUntilUp': 'time_until_up',
+        'upInterval': 'up_interval',
+        'qname': 'query_name',
+        'qtype': 'qtype',
+        'recv': 'receive_string',
+        'send': 'send_string',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'adaptive',
+        'adaptive_divergence_type',
+        'adaptive_divergence_value',
+        'adaptive_limit',
+        'adaptive_sampling_timespan',
+        'destination',
+        'interval',
+        'ip_dscp',
+        'manual_resume',
+        'reverse',
+        'time_until_up',
+        'timeout',
+        'transparent',
+        'up_interval',
+        'query_name',
+        'qtype',
+        'receive_string',
+        'send_string',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def transparent(self):
+        return flatten_boolean(self._values['transparent'])
+
+    @property
+    def manual_resume(self):
+        return flatten_boolean(self._values['manual_resume'])
+
+    @property
+    def adaptive(self):
+        return flatten_boolean(self._values['adaptive'])
+
+    @property
+    def reverse(self):
+        return flatten_boolean(self._values['reverse'])
+
+
+class DnsMonitorsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(DnsMonitorsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(dns_monitors=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = DnsMonitorsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/monitor/dns"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class FtpMonitorsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'defaultsFrom': 'parent',
+        'adaptiveDivergenceType': 'adaptive_divergence_type',
+        'adaptiveDivergenceValue': 'adaptive_divergence_value',
+        'adaptiveLimit': 'adaptive_limit',
+        'adaptiveSamplingTimespan': 'adaptive_sampling_timespan',
+        'ipDscp': 'ip_dscp',
+        'manualResume': 'manual_resume',
+        'timeUntilUp': 'time_until_up',
+        'upInterval': 'up_interval',
+        'recv': 'receive_string',
+        'send': 'send_string',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'adaptive',
+        'adaptive_divergence_type',
+        'adaptive_divergence_value',
+        'adaptive_limit',
+        'adaptive_sampling_timespan',
+        'destination',
+        'interval',
+        'ip_dscp',
+        'manual_resume',
+        'reverse',
+        'time_until_up',
+        'timeout',
+        'transparent',
+        'up_interval',
+        'receive_string',
+        'send_string',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def transparent(self):
+        return flatten_boolean(self._values['transparent'])
+
+    @property
+    def manual_resume(self):
+        return flatten_boolean(self._values['manual_resume'])
+
+    @property
+    def adaptive(self):
+        return flatten_boolean(self._values['adaptive'])
+
+    @property
+    def reverse(self):
+        return flatten_boolean(self._values['reverse'])
+
+
+class FtpMonitorsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(FtpMonitorsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(ftp_monitors=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = FtpMonitorsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/monitor/ftp"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class LdapMonitorsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'defaultsFrom': 'parent',
+        'adaptiveDivergenceType': 'adaptive_divergence_type',
+        'adaptiveDivergenceValue': 'adaptive_divergence_value',
+        'adaptiveLimit': 'adaptive_limit',
+        'adaptiveSamplingTimespan': 'adaptive_sampling_timespan',
+        'ipDscp': 'ip_dscp',
+        'manualResume': 'manual_resume',
+        'timeUntilUp': 'time_until_up',
+        'upInterval': 'up_interval',
+        'base': 'base',
+        'filter': 'filter',
+        'mandatoryAttributes': 'mandatory_attributes',
+        'security': 'security',
+        'recv': 'receive_string',
+        'send': 'send_string',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'adaptive',
+        'adaptive_divergence_type',
+        'adaptive_divergence_value',
+        'adaptive_limit',
+        'adaptive_sampling_timespan',
+        'destination',
+        'interval',
+        'ip_dscp',
+        'manual_resume',
+        'reverse',
+        'time_until_up',
+        'timeout',
+        'transparent',
+        'up_interval',
+        'base',
+        'filter',
+        'mandatory_attributes',
+        'security',
+        'receive_string',
+        'send_string',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def transparent(self):
+        return flatten_boolean(self._values['transparent'])
+
+    @property
+    def manual_resume(self):
+        return flatten_boolean(self._values['manual_resume'])
+
+    @property
+    def adaptive(self):
+        return flatten_boolean(self._values['adaptive'])
+
+    @property
+    def reverse(self):
+        return flatten_boolean(self._values['reverse'])
+
+    @property
+    def mandatory_attributes(self):
+        return flatten_boolean(self._values['mandatory_attributes'])
+
+
+class LdapMonitorsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(LdapMonitorsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(ldap_monitors=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = LdapMonitorsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/monitor/ldap"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class SipMonitorsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'defaultsFrom': 'parent',
+        'adaptiveDivergenceType': 'adaptive_divergence_type',
+        'adaptiveDivergenceValue': 'adaptive_divergence_value',
+        'adaptiveLimit': 'adaptive_limit',
+        'adaptiveSamplingTimespan': 'adaptive_sampling_timespan',
+        'ipDscp': 'ip_dscp',
+        'manualResume': 'manual_resume',
+        'timeUntilUp': 'time_until_up',
+        'upInterval': 'up_interval',
+        'mode': 'mode',
+        'recv': 'receive_string',
+        'send': 'send_string',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'adaptive',
+        'adaptive_divergence_type',
+        'adaptive_divergence_value',
+        'adaptive_limit',
+        'adaptive_sampling_timespan',
+        'destination',
+        'interval',
+        'ip_dscp',
+        'manual_resume',
+        'reverse',
+        'time_until_up',
+        'timeout',
+        'transparent',
+        'up_interval',
+        'mode',
+        'receive_string',
+        'send_string',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def transparent(self):
+        return flatten_boolean(self._values['transparent'])
+
+    @property
+    def manual_resume(self):
+        return flatten_boolean(self._values['manual_resume'])
+
+    @property
+    def adaptive(self):
+        return flatten_boolean(self._values['adaptive'])
+
+    @property
+    def reverse(self):
+        return flatten_boolean(self._values['reverse'])
+
+
+class SipMonitorsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(SipMonitorsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(sip_monitors=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = SipMonitorsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/monitor/sip"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class SmtpMonitorsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'defaultsFrom': 'parent',
+        'adaptiveDivergenceType': 'adaptive_divergence_type',
+        'adaptiveDivergenceValue': 'adaptive_divergence_value',
+        'adaptiveLimit': 'adaptive_limit',
+        'adaptiveSamplingTimespan': 'adaptive_sampling_timespan',
+        'ipDscp': 'ip_dscp',
+        'manualResume': 'manual_resume',
+        'timeUntilUp': 'time_until_up',
+        'upInterval': 'up_interval',
+        'domain': 'domain',
+        'recv': 'receive_string',
+        'send': 'send_string',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'adaptive',
+        'adaptive_divergence_type',
+        'adaptive_divergence_value',
+        'adaptive_limit',
+        'adaptive_sampling_timespan',
+        'destination',
+        'interval',
+        'ip_dscp',
+        'manual_resume',
+        'reverse',
+        'time_until_up',
+        'timeout',
+        'transparent',
+        'up_interval',
+        'domain',
+        'receive_string',
+        'send_string',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def transparent(self):
+        return flatten_boolean(self._values['transparent'])
+
+    @property
+    def manual_resume(self):
+        return flatten_boolean(self._values['manual_resume'])
+
+    @property
+    def adaptive(self):
+        return flatten_boolean(self._values['adaptive'])
+
+    @property
+    def reverse(self):
+        return flatten_boolean(self._values['reverse'])
+
+
+class SmtpMonitorsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(SmtpMonitorsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(smtp_monitors=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = SmtpMonitorsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/monitor/smtp"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
 
 
 class TcpMonitorsParameters(BaseParameters):
@@ -15489,6 +18732,117 @@ class TcpProfilesFactManager(BaseManager):
         return response['contents'].get('items', [])
 
 
+class UdpMonitorsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'defaultsFrom': 'parent',
+        'adaptiveDivergenceType': 'adaptive_divergence_type',
+        'adaptiveDivergenceValue': 'adaptive_divergence_value',
+        'adaptiveLimit': 'adaptive_limit',
+        'adaptiveSamplingTimespan': 'adaptive_sampling_timespan',
+        'ipDscp': 'ip_dscp',
+        'manualResume': 'manual_resume',
+        'timeUntilUp': 'time_until_up',
+        'upInterval': 'up_interval',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'parent',
+        'description',
+        'adaptive',
+        'adaptive_divergence_type',
+        'adaptive_divergence_value',
+        'adaptive_limit',
+        'adaptive_sampling_timespan',
+        'destination',
+        'interval',
+        'ip_dscp',
+        'manual_resume',
+        'reverse',
+        'time_until_up',
+        'timeout',
+        'transparent',
+        'up_interval',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def transparent(self):
+        return flatten_boolean(self._values['transparent'])
+
+    @property
+    def manual_resume(self):
+        return flatten_boolean(self._values['manual_resume'])
+
+    @property
+    def adaptive(self):
+        return flatten_boolean(self._values['adaptive'])
+
+    @property
+    def reverse(self):
+        return flatten_boolean(self._values['reverse'])
+
+
+class UdpMonitorsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(UdpMonitorsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(udp_monitors=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = UdpMonitorsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/monitor/udp"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
 class TrafficGroupsParameters(BaseParameters):
     api_map = {
         'fullPath': 'full_path',
@@ -15708,7 +19062,10 @@ class TrunksFactManager(BaseManager):
 
     def read_collection_from_device(self, skip=0):
         uri = "/mgmt/tm/net/trunk"
-        query = f"?$top={self.module.params['data_increment']}&$skip={skip}"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}"
+        )
         response = self.client.get(uri + query)
 
         if response['code'] not in [200, 201, 202]:
@@ -15990,8 +19347,10 @@ class UdpProfilesFactManager(BaseManager):
 
     def read_collection_from_device(self, skip=0):
         uri = "/mgmt/tm/ltm/profile/udp"
-        query = f"?$top={self.module.params['data_increment']}&" \
-                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
         response = self.client.get(uri + query)
 
         if response['code'] not in [200, 201, 202]:
@@ -16185,8 +19544,10 @@ class VirtualAddressesFactManager(BaseManager):
 
     def read_collection_from_device(self, skip=0):
         uri = "/mgmt/tm/ltm/virtual-address"
-        query = f"?$top={self.module.params['data_increment']}&" \
-                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        query = (
+            f"?$top={self.module.params['data_increment']}&"
+            f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        )
         response = self.client.get(uri + query)
 
         if response['code'] not in [200, 201, 202]:
@@ -17258,6 +20619,73 @@ class ManagementRouteFactManager(BaseManager):
         return response['contents'].get('items', [])
 
 
+class StaticRoutesParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'gateway',
+        'mtu',
+        'network',
+    ]
+
+
+class StaticRoutesFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(StaticRoutesFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(static_routes=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            attrs = resource
+            params = StaticRoutesParameters(params=attrs)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/net/route"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
 class RemoteSyslogParameters(BaseParameters):
     api_map = {
         'remoteServers': 'servers',
@@ -17268,7 +20696,7 @@ class RemoteSyslogParameters(BaseParameters):
     ]
 
     def _morph_keys(self, key_map, item):
-        for k, v in iteritems(key_map):
+        for k, v in key_map.items():
             item[v] = item.pop(k, None)
         result = self._filter_params(item)
         return result
@@ -17320,6 +20748,1169 @@ class RemoteSyslogFactManager(BaseManager):
         return response['contents']
 
 
+class SnatPoolsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'members',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def members(self):
+        if self._values['members'] in [None, 'none']:
+            return None
+        return self._values['members']
+
+
+class SnatPoolsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(SnatPoolsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(snat_pools=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = SnatPoolsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/snatpool"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class SnatTranslationsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'connectionLimit': 'connection_limit',
+        'inheritedTrafficGroup': 'inherited_traffic_group',
+        'ipIdleTimeout': 'ip_idle_timeout',
+        'tcpIdleTimeout': 'tcp_idle_timeout',
+        'trafficGroup': 'traffic_group',
+        'udpIdleTimeout': 'udp_idle_timeout',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'address',
+        'arp',
+        'arp_enabled',
+        'connection_limit',
+        'description',
+        'enabled',
+        'inherited_traffic_group',
+        'ip_idle_timeout',
+        'tcp_idle_timeout',
+        'traffic_group',
+        'udp_idle_timeout',
+    ]
+
+    @property
+    def arp(self):
+        val = self._values['arp']
+        if val is None:
+            val = self._values['arp_enabled']
+        if val is None:
+            return None
+        return flatten_boolean(val)
+
+    @property
+    def arp_enabled(self):
+        return self.arp
+
+    @property
+    def connection_limit(self):
+        if self._values['connection_limit'] is None:
+            return None
+        return int(self._values['connection_limit'])
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def enabled(self):
+        if self._values['enabled'] is not None:
+            return flatten_boolean(self._values['enabled'])
+        if self._values['disabled'] is not None:
+            if flatten_boolean(self._values['disabled']) == 'yes':
+                return 'no'
+            return 'yes'
+        return None
+
+    @property
+    def inherited_traffic_group(self):
+        if self._values['inherited_traffic_group'] is None:
+            return None
+        return flatten_boolean(self._values['inherited_traffic_group'])
+
+    def _format_timeout(self, timeout):
+        if timeout is None:
+            return None
+        if timeout == 4294967295 or str(timeout) in ['4294967295', 'indefinite']:
+            return 'indefinite'
+        return str(timeout)
+
+    @property
+    def ip_idle_timeout(self):
+        return self._format_timeout(self._values['ip_idle_timeout'])
+
+    @property
+    def tcp_idle_timeout(self):
+        return self._format_timeout(self._values['tcp_idle_timeout'])
+
+    @property
+    def udp_idle_timeout(self):
+        return self._format_timeout(self._values['udp_idle_timeout'])
+
+
+class SnatTranslationsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(SnatTranslationsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(snat_translations=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = SnatTranslationsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/ltm/snat-translation"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class GlobalSettingsParameters(BaseParameters):
+    api_map = {
+        'authPamDashboardTimeout': 'auth_pam_dashboard_timeout',
+        'authPamIdleTimeout': 'auth_pam_idle_timeout',
+        'bannerText': 'banner_text',
+        'consoleInactivityTimeout': 'console_inactivity_timeout',
+        'customAttribute': 'custom_attribute',
+        'fileCheckInterval': 'file_check_interval',
+        'fileCheckPeriod': 'file_check_period',
+        'guiSecurityBanner': 'gui_security_banner',
+        'guiSecurityBannerText': 'gui_security_banner_text',
+        'guiSetup': 'gui_setup',
+        'hostIp': 'host_ip',
+        'lcdDisplay': 'lcd_display',
+        'ledAlert': 'led_alert',
+        'mgmtDhcp': 'mgmt_dhcp',
+        'netReboot': 'net_reboot',
+        'passwordPrompt': 'password_prompt',
+        'quietBoot': 'quiet_boot',
+    }
+
+    returnables = [
+        'auth_pam_dashboard_timeout',
+        'auth_pam_idle_timeout',
+        'banner',
+        'banner_text',
+        'console_inactivity_timeout',
+        'custom_attribute',
+        'file_check_interval',
+        'file_check_period',
+        'gui_security_banner',
+        'gui_security_banner_text',
+        'gui_setup',
+        'host_ip',
+        'hostname',
+        'lcd_display',
+        'led_alert',
+        'mgmt_dhcp',
+        'net_reboot',
+        'password_prompt',
+        'quiet_boot',
+        'timezone',
+    ]
+
+    @property
+    def banner(self):
+        return flatten_boolean(self._values.get('banner'))
+
+    @property
+    def gui_security_banner(self):
+        return flatten_boolean(self._values.get('gui_security_banner'))
+
+    @property
+    def gui_setup(self):
+        return flatten_boolean(self._values.get('gui_setup'))
+
+    @property
+    def lcd_display(self):
+        return flatten_boolean(self._values.get('lcd_display'))
+
+    @property
+    def led_alert(self):
+        return flatten_boolean(self._values.get('led_alert'))
+
+    @property
+    def mgmt_dhcp(self):
+        return flatten_boolean(self._values.get('mgmt_dhcp'))
+
+    @property
+    def auth_pam_dashboard_timeout(self):
+        val = self._values.get('auth_pam_dashboard_timeout')
+        if val in [None, 'none']:
+            return None
+        return val == 'on'
+
+    @property
+    def net_reboot(self):
+        return flatten_boolean(self._values.get('net_reboot'))
+
+    @property
+    def quiet_boot(self):
+        return flatten_boolean(self._values.get('quiet_boot'))
+
+
+class GlobalSettingsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(GlobalSettingsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(global_settings=facts)
+        return result
+
+    def _exec_module(self):
+        facts = self.read_collection_from_device()
+        params = GlobalSettingsParameters(params=facts)
+        results = params.to_return()
+        return results
+
+    def read_collection_from_device(self):
+        uri = "/mgmt/tm/sys/global-settings"
+        response = self.client.get(uri)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents']
+
+
+class HttpdSettingsParameters(BaseParameters):
+    api_map = {
+        'authPamDashboardTimeout': 'auth_pam_dashboard_timeout',
+        'authPamIdleTimeout': 'auth_pam_idle_timeout',
+        'fastcgiTimeout': 'fast_cgi_timeout',
+        'hostnameLookup': 'hostname_lookup',
+        'logLevel': 'log_level',
+        'maxClients': 'max_clients',
+        'sslCiphersuite': 'ssl_ciphersuite',
+        'sslProtocol': 'ssl_protocol',
+    }
+
+    returnables = [
+        'allow',
+        'auth_pam_dashboard_timeout',
+        'auth_pam_idle_timeout',
+        'fast_cgi_timeout',
+        'hostname_lookup',
+        'include',
+        'log_level',
+        'max_clients',
+        'ssl_ciphersuite',
+        'ssl_protocol',
+    ]
+
+    @property
+    def hostname_lookup(self):
+        return flatten_boolean(self._values.get('hostname_lookup'))
+
+
+class HttpdSettingsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(HttpdSettingsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(httpd_settings=facts)
+        return result
+
+    def _exec_module(self):
+        facts = self.read_collection_from_device()
+        params = HttpdSettingsParameters(params=facts)
+        results = params.to_return()
+        return results
+
+    def read_collection_from_device(self):
+        uri = "/mgmt/tm/sys/httpd"
+        response = self.client.get(uri)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents']
+
+
+class SshdSettingsParameters(BaseParameters):
+    api_map = {
+        'bannerText': 'banner_text',
+        'fipsCipherVersion': 'fips_cipher_version',
+        'inactivityTimeout': 'inactivity_timeout',
+        'logLevel': 'log_level',
+        'login': 'login',
+    }
+
+    returnables = [
+        'allow',
+        'banner',
+        'banner_text',
+        'fips_cipher_version',
+        'inactivity_timeout',
+        'include',
+        'log_level',
+        'login',
+    ]
+
+    @property
+    def banner(self):
+        return flatten_boolean(self._values.get('banner'))
+
+    @property
+    def login(self):
+        return flatten_boolean(self._values.get('login'))
+
+
+class SshdSettingsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(SshdSettingsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(sshd_settings=facts)
+        return result
+
+    def _exec_module(self):
+        facts = self.read_collection_from_device()
+        params = SshdSettingsParameters(params=facts)
+        results = params.to_return()
+        return results
+
+    def read_collection_from_device(self):
+        uri = "/mgmt/tm/sys/sshd"
+        response = self.client.get(uri)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents']
+
+
+class AfmFirewallPoliciesParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'rulesReference': 'rules',
+    }
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'rules',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def rules(self):
+        val = self._values.get('rules')
+        if isinstance(val, dict):
+            val = val.get('items', [])
+        if not isinstance(val, list):
+            return []
+        result = []
+        for item in val:
+            if isinstance(item, dict):
+                tmp = dict(item)
+                self._remove_internal_keywords(tmp)
+                result.append(tmp)
+            else:
+                result.append(item)
+        return result
+
+
+class AfmFirewallPoliciesFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(AfmFirewallPoliciesFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(afm_firewall_policies=facts)
+        return result
+
+    def _exec_module(self):
+        if 'afm' not in self.provisioned_modules:
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = AfmFirewallPoliciesParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/security/firewall/policy"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class AfmRuleListsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'rulesReference': 'rules',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'rules',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def rules(self):
+        val = self._values.get('rules')
+        if isinstance(val, dict):
+            val = val.get('items', [])
+        if not isinstance(val, list):
+            return []
+        result = []
+        for item in val:
+            if isinstance(item, dict):
+                tmp = dict(item)
+                self._remove_internal_keywords(tmp)
+                result.append(tmp)
+            else:
+                result.append(item)
+        return result
+
+
+class AfmRuleListsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(AfmRuleListsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(afm_rule_lists=facts)
+        return result
+
+    def _exec_module(self):
+        if 'afm' not in self.provisioned_modules:
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = AfmRuleListsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/security/firewall/rule-list"
+        query = f"?expandSubcollections=true&$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class AfmAddressListsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'addressLists': 'address_lists',
+        'geoList': 'geo_list',
+        'fqdnList': 'fqdn_list',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'addresses',
+        'address_lists',
+        'geo_list',
+        'fqdn_list',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def addresses(self):
+        if self._values['addresses'] in [None, 'none']:
+            return None
+        return self._values['addresses']
+
+    @property
+    def address_lists(self):
+        if self._values['address_lists'] in [None, 'none']:
+            return None
+        return self._values['address_lists']
+
+    @property
+    def geo_list(self):
+        if self._values['geo_list'] in [None, 'none']:
+            return None
+        return self._values['geo_list']
+
+    @property
+    def fqdn_list(self):
+        if self._values['fqdn_list'] in [None, 'none']:
+            return None
+        return self._values['fqdn_list']
+
+
+class AfmAddressListsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(AfmAddressListsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(afm_address_lists=facts)
+        return result
+
+    def _exec_module(self):
+        if 'afm' not in self.provisioned_modules:
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = AfmAddressListsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/security/firewall/address-list"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class AfmPortListsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'portLists': 'port_lists',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'ports',
+        'port_lists',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def ports(self):
+        if self._values['ports'] in [None, 'none']:
+            return None
+        return self._values['ports']
+
+    @property
+    def port_lists(self):
+        if self._values['port_lists'] in [None, 'none']:
+            return None
+        return self._values['port_lists']
+
+
+class AfmPortListsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(AfmPortListsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(afm_port_lists=facts)
+        return result
+
+    def _exec_module(self):
+        if 'afm' not in self.provisioned_modules:
+            return []
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = AfmPortListsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/security/firewall/port-list"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class TunnelsParameters(BaseParameters):
+    api_map = {
+        'fullPath': 'full_path',
+        'autoLasthop': 'auto_lasthop',
+        'idleTimeout': 'idle_timeout',
+        'localAddress': 'local_address',
+        'remoteAddress': 'remote_address',
+        'secondaryAddress': 'secondary_address',
+        'usePmtu': 'use_pmtu',
+    }
+
+    returnables = [
+        'full_path',
+        'name',
+        'description',
+        'profile',
+        'local_address',
+        'remote_address',
+        'secondary_address',
+        'key',
+        'mtu',
+        'tos',
+        'mode',
+        'auto_lasthop',
+        'transparent',
+        'use_pmtu',
+        'idle_timeout',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def secondary_address(self):
+        if self._values['secondary_address'] in [None, 'none']:
+            return None
+        return self._values['secondary_address']
+
+    @property
+    def local_address(self):
+        if self._values['local_address'] in [None, 'none']:
+            return None
+        return self._values['local_address']
+
+    @property
+    def remote_address(self):
+        if self._values['remote_address'] in [None, 'none']:
+            return None
+        return self._values['remote_address']
+
+
+class TunnelsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(TunnelsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(tunnels=facts)
+        return result
+
+    def _exec_module(self):
+        results = []
+        facts = self.read_facts()
+        for item in facts:
+            attrs = item.to_return()
+            results.append(attrs)
+        results = sorted(results, key=lambda k: k['full_path'])
+        return results
+
+    def read_facts(self):
+        results = []
+        collection = self.increment_read()
+        for resource in collection:
+            params = TunnelsParameters(params=resource)
+            results.append(params)
+        return results
+
+    def increment_read(self):
+        n = 0
+        result = []
+        while True:
+            items = self.read_collection_from_device(skip=n)
+            if not items:
+                break
+            result.extend(items)
+            n = n + self.module.params['data_increment']
+        return result
+
+    def read_collection_from_device(self, skip=0):
+        uri = "/mgmt/tm/net/tunnels/tunnel"
+        query = f"?$top={self.module.params['data_increment']}&" \
+                f"$skip={skip}&$filter=partition+eq+{self.module.params['partition']}"
+        response = self.client.get(uri + query)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents'].get('items', [])
+
+
+class NtpSettingsParameters(BaseParameters):
+    api_map = {}
+
+    returnables = [
+        'description',
+        'servers',
+        'timezone',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def servers(self):
+        if self._values['servers'] in [None, 'none']:
+            return None
+        return self._values['servers']
+
+    @property
+    def timezone(self):
+        if self._values['timezone'] in [None, 'none']:
+            return None
+        return self._values['timezone']
+
+
+class NtpSettingsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(NtpSettingsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(ntp_settings=facts)
+        return result
+
+    def _exec_module(self):
+        facts = self.read_collection_from_device()
+        params = NtpSettingsParameters(params=facts)
+        results = params.to_return()
+        return results
+
+    def read_collection_from_device(self):
+        uri = "/mgmt/tm/sys/ntp"
+        response = self.client.get(uri)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents']
+
+
+class DnsSettingsParameters(BaseParameters):
+    api_map = {
+        'nameServers': 'name_servers',
+        'numberOfDots': 'number_of_dots',
+    }
+
+    returnables = [
+        'description',
+        'name_servers',
+        'number_of_dots',
+        'search',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def name_servers(self):
+        if self._values['name_servers'] in [None, 'none']:
+            return None
+        return self._values['name_servers']
+
+    @property
+    def search(self):
+        if self._values['search'] in [None, 'none']:
+            return None
+        return self._values['search']
+
+    @property
+    def number_of_dots(self):
+        if self._values['number_of_dots'] in [None, 'none']:
+            return None
+        try:
+            return int(self._values['number_of_dots'])
+        except (ValueError, TypeError):
+            return None
+
+
+class DnsSettingsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(DnsSettingsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(dns_settings=facts)
+        return result
+
+    def _exec_module(self):
+        facts = self.read_collection_from_device()
+        params = DnsSettingsParameters(params=facts)
+        results = params.to_return()
+        return results
+
+    def read_collection_from_device(self):
+        uri = "/mgmt/tm/sys/dns"
+        response = self.client.get(uri)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents']
+
+
+class SnmpSettingsParameters(BaseParameters):
+    api_map = {
+        'sysContact': 'sys_contact',
+        'sysLocation': 'sys_location',
+        'allowedAddresses': 'allowed_addresses',
+        'communitiesReference': 'communities',
+        'trapsReference': 'traps',
+        'usersReference': 'users',
+    }
+
+    returnables = [
+        'description',
+        'sys_contact',
+        'sys_location',
+        'allowed_addresses',
+        'communities',
+        'traps',
+        'users',
+    ]
+
+    @property
+    def description(self):
+        if self._values['description'] in [None, 'none']:
+            return None
+        return self._values['description']
+
+    @property
+    def sys_contact(self):
+        if self._values['sys_contact'] in [None, 'none']:
+            return None
+        return self._values['sys_contact']
+
+    @property
+    def sys_location(self):
+        if self._values['sys_location'] in [None, 'none']:
+            return None
+        return self._values['sys_location']
+
+    @property
+    def allowed_addresses(self):
+        if self._values['allowed_addresses'] in [None, 'none']:
+            return None
+        return self._values['allowed_addresses']
+
+    @property
+    def communities(self):
+        val = self._values.get('communities')
+        if isinstance(val, dict):
+            val = val.get('items', [])
+        if not isinstance(val, list):
+            return None
+        result = []
+        for item in val:
+            if isinstance(item, dict):
+                tmp = dict(item)
+                self._remove_internal_keywords(tmp)
+                result.append(tmp)
+            else:
+                result.append(item)
+        return result
+
+    @property
+    def traps(self):
+        val = self._values.get('traps')
+        if isinstance(val, dict):
+            val = val.get('items', [])
+        if not isinstance(val, list):
+            return None
+        result = []
+        for item in val:
+            if isinstance(item, dict):
+                tmp = dict(item)
+                self._remove_internal_keywords(tmp)
+                result.append(tmp)
+            else:
+                result.append(item)
+        return result
+
+    @property
+    def users(self):
+        val = self._values.get('users')
+        if isinstance(val, dict):
+            val = val.get('items', [])
+        if not isinstance(val, list):
+            return None
+        result = []
+        for item in val:
+            if isinstance(item, dict):
+                tmp = dict(item)
+                self._remove_internal_keywords(tmp)
+                tmp.pop('authPassword', None)
+                tmp.pop('authPasswordEncrypted', None)
+                tmp.pop('privacyPassword', None)
+                tmp.pop('privacyPasswordEncrypted', None)
+                tmp.pop('authKey', None)
+                tmp.pop('privacyKey', None)
+                result.append(tmp)
+            else:
+                result.append(item)
+        return result
+
+
+class SnmpSettingsFactManager(BaseManager):
+    def __init__(self, *args, **kwargs):
+        self.client = kwargs.get('client', None)
+        self.module = kwargs.get('module', None)
+        super(SnmpSettingsFactManager, self).__init__(**kwargs)
+
+    def exec_module(self):
+        facts = self._exec_module()
+        result = dict(snmp_settings=facts)
+        return result
+
+    def _exec_module(self):
+        facts = self.read_collection_from_device()
+        params = SnmpSettingsParameters(params=facts)
+        results = params.to_return()
+        return results
+
+    def read_collection_from_device(self):
+        uri = "/mgmt/tm/sys/snmp?expandSubcollections=true"
+        response = self.client.get(uri)
+
+        if response['code'] not in [200, 201, 202]:
+            raise F5ModuleError(response['contents'])
+
+        return response['contents']
+
+
 class ModuleManager(object):
     def __init__(self, *args, **kwargs):
         self.module = kwargs.get('module', None)
@@ -17327,6 +21918,10 @@ class ModuleManager(object):
         self.kwargs = kwargs
         self.want = Parameters(params=self.module.params)
         self.managers = {
+            'afm-address-lists': AfmAddressListsFactManager,
+            'afm-firewall-policies': AfmFirewallPoliciesFactManager,
+            'afm-port-lists': AfmPortListsFactManager,
+            'afm-rule-lists': AfmRuleListsFactManager,
             'apm-access-profiles': ApmAccessProfileFactManager,
             'apm-access-policies': ApmAccessPolicyFactManager,
             'as3': As3FactManager,
@@ -17338,11 +21933,16 @@ class ModuleManager(object):
             'cfe': CFEFactManager,
             'devices': DevicesFactManager,
             'device-groups': DeviceGroupsFactManager,
+            'dns-settings': DnsSettingsFactManager,
             'do': DOFactManager,
+            'dns-monitors': DnsMonitorsFactManager,
+            'dos-profiles': DosProfilesFactManager,
             'external-monitors': ExternalMonitorsFactManager,
             'fasthttp-profiles': FastHttpProfilesFactManager,
             'fastl4-profiles': FastL4ProfilesFactManager,
+            'ftp-monitors': FtpMonitorsFactManager,
             'gateway-icmp-monitors': GatewayIcmpMonitorsFactManager,
+            'global-settings': GlobalSettingsFactManager,
             'gtm-a-pools': GtmAPoolsFactManager,
             'gtm-servers': GtmServersFactManager,
             'gtm-a-wide-ips': GtmAWideIpsFactManager,
@@ -17357,20 +21957,30 @@ class ModuleManager(object):
             'gtm-srv-pools': GtmSrvPoolsFactManager,
             'gtm-srv-wide-ips': GtmSrvWideIpsFactManager,
             'gtm-topology-regions': GtmTopologyRegionFactManager,
+            'gtm-datacenters': GtmDatacentersFactManager,
+            'gtm-listeners': GtmListenersFactManager,
+            'gtm-http-monitors': GtmHttpMonitorsFactManager,
+            'gtm-https-monitors': GtmHttpsMonitorsFactManager,
+            'gtm-tcp-monitors': GtmTcpMonitorsFactManager,
             'http-monitors': HttpMonitorsFactManager,
             'https-monitors': HttpsMonitorsFactManager,
             'http-profiles': HttpProfilesFactManager,
+            'httpd-settings': HttpdSettingsFactManager,
             'iapp-services': IappServicesFactManager,
             'iapplx-packages': IapplxPackagesFactManager,
             'icmp-monitors': IcmpMonitorsFactManager,
             'interfaces': InterfacesFactManager,
             'internal-data-groups': InternalDataGroupsFactManager,
+            'external-data-groups': ExternalDataGroupsFactManager,
             'irules': IrulesFactManager,
             'license': LicenseFactManager,
             'ltm-pools': LtmPoolsFactManager,
             'ltm-policies': LtmPolicyFactManager,
+            'ldap-monitors': LdapMonitorsFactManager,
             'management-routes': ManagementRouteFactManager,
+            'static-routes': StaticRoutesFactManager,
             'nodes': NodesFactManager,
+            'ntp-settings': NtpSettingsFactManager,
             'oneconnect-profiles': OneConnectProfilesFactManager,
             'partitions': PartitionFactManager,
             'provision-info': ProvisionInfoFactManager,
@@ -17378,9 +21988,20 @@ class ModuleManager(object):
             'remote-syslog': RemoteSyslogFactManager,
             'self-ips': SelfIpsFactManager,
             'server-ssl-profiles': ServerSslProfilesFactManager,
+            'sip-monitors': SipMonitorsFactManager,
+            'smtp-monitors': SmtpMonitorsFactManager,
+            'snat-pools': SnatPoolsFactManager,
+            'snat-translations': SnatTranslationsFactManager,
+            'snmp-settings': SnmpSettingsFactManager,
+            'persistence-cookie': PersistenceCookieFactManager,
+            'persistence-source-addr': PersistenceSourceAddrFactManager,
+            'persistence-ssl': PersistenceSslFactManager,
+            'persistence-universal': PersistenceUniversalFactManager,
+            'persistence-hash': PersistenceHashFactManager,
             'software-volumes': SoftwareVolumesFactManager,
             'software-images': SoftwareImagesFactManager,
             'software-hotfixes': SoftwareHotfixesFactManager,
+            'sshd-settings': SshdSettingsFactManager,
             'ssl-certs': SslCertificatesFactManager,
             'ssl-keys': SslKeysFactManager,
             'sync-status': SyncStatusFactManager,
@@ -17392,7 +22013,9 @@ class ModuleManager(object):
             'tcp-profiles': TcpProfilesFactManager,
             'traffic-groups': TrafficGroupsFactManager,
             'trunks': TrunksFactManager,
+            'tunnels': TunnelsFactManager,
             'ucs': UCSFactManager,
+            'udp-monitors': UdpMonitorsFactManager,
             'udp-profiles': UdpProfilesFactManager,
             'users': UsersFactManager,
             'vcmp-guests': VcmpGuestsFactManager,
@@ -17408,6 +22031,7 @@ class ModuleManager(object):
         self.handle_monitors_keyword()
         self.handle_gtm_pools_keyword()
         self.handle_gtm_wide_ips_keyword()
+        self.handle_gtm_monitors_keyword()
         self.handle_packages_keyword()
         self.filter_excluded_meta_facts()
         result = self.filter_excluded_facts()
@@ -17441,7 +22065,7 @@ class ModuleManager(object):
 
     def filter_excluded_meta_facts(self):
         gather_subset = set(self.want.gather_subset)
-        gather_subset -= {'!all', '!profiles', '!monitors', '!gtm-pools', '!gtm-wide-ips', '!packages'}
+        gather_subset -= {'!all', '!profiles', '!monitors', '!gtm-pools', '!gtm-wide-ips', '!gtm-monitors', '!packages'}
         keys = self.managers.keys()
 
         if '!all' in self.want.gather_subset:
@@ -17449,7 +22073,9 @@ class ModuleManager(object):
         if '!profiles' in self.want.gather_subset:
             gather_subset -= {x for x in keys if '-profiles' in x}
         if '!monitors' in self.want.gather_subset:
-            gather_subset -= {x for x in keys if '-monitors' in x}
+            gather_subset -= {x for x in keys if '-monitors' in x and not x.startswith('gtm-')}
+        if '!gtm-monitors' in self.want.gather_subset:
+            gather_subset -= {x for x in keys if x.startswith('gtm-') and x.endswith('-monitors')}
         if '!gtm-pools' in self.want.gather_subset:
             gather_subset -= {x for x in keys if x.startswith('gtm-') and x.endswith('-pools')}
         if '!gtm-wide-ips' in self.want.gather_subset:
@@ -17476,7 +22102,7 @@ class ModuleManager(object):
     def handle_monitors_keyword(self):
         if 'monitors' not in self.want.gather_subset:
             return
-        managers = [x for x in self.managers.keys() if '-monitors' in x] + self.want.gather_subset
+        managers = [x for x in self.managers.keys() if '-monitors' in x and not x.startswith('gtm-')] + self.want.gather_subset
         managers.remove('monitors')
         self.want.update({'gather_subset': managers})
 
@@ -17496,6 +22122,15 @@ class ModuleManager(object):
         managers = [x for x in keys if x.startswith('gtm-') and x.endswith('-wide-ips')]
         managers += self.want.gather_subset
         managers.remove('gtm-wide-ips')
+        self.want.update({'gather_subset': managers})
+
+    def handle_gtm_monitors_keyword(self):
+        if 'gtm-monitors' not in self.want.gather_subset:
+            return
+        keys = self.managers.keys()
+        managers = [x for x in keys if x.startswith('gtm-') and x.endswith('-monitors')]
+        managers += self.want.gather_subset
+        managers.remove('gtm-monitors')
         self.want.update({'gather_subset': managers})
 
     def handle_packages_keyword(self):
@@ -17558,9 +22193,14 @@ class ArgumentSpec(object):
                     'profiles',
                     'gtm-pools',
                     'gtm-wide-ips',
+                    'gtm-monitors',
                     'packages',
 
                     # Non-meta choices
+                    'afm-address-lists',
+                    'afm-firewall-policies',
+                    'afm-port-lists',
+                    'afm-rule-lists',
                     'apm-access-profiles',
                     'apm-access-policies',
                     'as3',
@@ -17572,11 +22212,17 @@ class ArgumentSpec(object):
                     'cfe',
                     'devices',
                     'device-groups',
+                    'dns-settings',
                     'do',
+                    'dns-monitors',
+                    'dos-profiles',
                     'external-monitors',
+                    'external-data-groups',
                     'fasthttp-profiles',
                     'fastl4-profiles',
+                    'ftp-monitors',
                     'gateway-icmp-monitors',
+                    'global-settings',
                     'gtm-a-pools',
                     'gtm-servers',
                     'gtm-a-wide-ips',
@@ -17591,30 +22237,50 @@ class ArgumentSpec(object):
                     'gtm-srv-pools',
                     'gtm-srv-wide-ips',
                     'gtm-topology-regions',
-                    'http-profiles',
+                    'gtm-datacenters',
+                    'gtm-listeners',
+                    'gtm-http-monitors',
+                    'gtm-https-monitors',
+                    'gtm-tcp-monitors',
                     'http-monitors',
                     'https-monitors',
+                    'http-profiles',
+                    'httpd-settings',
                     'iapp-services',
                     'iapplx-packages',
                     'icmp-monitors',
                     'interfaces',
                     'internal-data-groups',
                     'irules',
+                    'ldap-monitors',
                     'license',
                     'ltm-pools',
                     'ltm-policies',
                     'management-routes',
+                    'static-routes',
                     'nodes',
+                    'ntp-settings',
                     'oneconnect-profiles',
+                    'persistence-cookie',
+                    'persistence-source-addr',
+                    'persistence-ssl',
+                    'persistence-universal',
+                    'persistence-hash',
                     'partitions',
                     'provision-info',
                     'remote-syslog',
                     'route-domains',
                     'self-ips',
                     'server-ssl-profiles',
+                    'sip-monitors',
+                    'smtp-monitors',
+                    'snat-pools',
+                    'snat-translations',
+                    'snmp-settings',
                     'software-volumes',
                     'software-images',
                     'software-hotfixes',
+                    'sshd-settings',
                     'ssl-certs',
                     'ssl-keys',
                     'sync-status',
@@ -17626,9 +22292,11 @@ class ArgumentSpec(object):
                     'tcp-profiles',
                     'traffic-groups',
                     'trunks',
+                    'tunnels',
+                    'ucs',
+                    'udp-monitors',
                     'udp-profiles',
                     'users',
-                    'ucs',
                     'vcmp-guests',
                     'virtual-addresses',
                     'virtual-servers',
@@ -17640,9 +22308,14 @@ class ArgumentSpec(object):
                     '!profiles',
                     '!gtm-pools',
                     '!gtm-wide-ips',
+                    '!gtm-monitors',
                     '!packages',
 
                     # Negations of non-meta-choices
+                    '!afm-address-lists',
+                    '!afm-firewall-policies',
+                    '!afm-port-lists',
+                    '!afm-rule-lists',
                     '!apm-access-profiles',
                     '!apm-access-policies',
                     '!as3',
@@ -17656,10 +22329,16 @@ class ArgumentSpec(object):
                     '!client-ssl-profiles',
                     '!devices',
                     '!device-groups',
+                    '!dns-monitors',
+                    '!dns-settings',
+                    '!dos-profiles',
+                    '!external-data-groups',
                     '!external-monitors',
                     '!fasthttp-profiles',
                     '!fastl4-profiles',
+                    '!ftp-monitors',
                     '!gateway-icmp-monitors',
+                    '!global-settings',
                     '!gtm-a-pools',
                     '!gtm-servers',
                     '!gtm-a-wide-ips',
@@ -17674,7 +22353,13 @@ class ArgumentSpec(object):
                     '!gtm-srv-pools',
                     '!gtm-srv-wide-ips',
                     '!gtm-topology-regions',
+                    '!gtm-datacenters',
+                    '!gtm-listeners',
+                    '!gtm-http-monitors',
+                    '!gtm-https-monitors',
+                    '!gtm-tcp-monitors',
                     '!http-profiles',
+                    '!httpd-settings',
                     '!http-monitors',
                     '!https-monitors',
                     '!iapp-services',
@@ -17683,21 +22368,35 @@ class ArgumentSpec(object):
                     '!interfaces',
                     '!internal-data-groups',
                     '!irules',
+                    '!ldap-monitors',
                     '!license',
                     '!ltm-pools',
                     '!ltm-policies',
                     '!management-routes',
+                    '!static-routes',
                     '!nodes',
+                    '!ntp-settings',
                     '!oneconnect-profiles',
+                    '!persistence-cookie',
+                    '!persistence-source-addr',
+                    '!persistence-ssl',
+                    '!persistence-universal',
+                    '!persistence-hash',
                     '!partitions',
                     '!provision-info',
                     '!remote-syslog',
                     '!route-domains',
                     '!self-ips',
                     '!server-ssl-profiles',
+                    '!sip-monitors',
+                    '!smtp-monitors',
+                    '!snat-pools',
+                    '!snat-translations',
+                    '!snmp-settings',
                     '!software-volumes',
                     '!software-images',
                     '!software-hotfixes',
+                    '!sshd-settings',
                     '!ssl-certs',
                     '!ssl-keys',
                     '!sync-status',
@@ -17708,8 +22407,10 @@ class ArgumentSpec(object):
                     '!tcp-profiles',
                     '!traffic-groups',
                     '!trunks',
-                    '!udp-profiles',
+                    '!tunnels',
                     '!ucs',
+                    '!udp-monitors',
+                    '!udp-profiles',
                     '!users',
                     '!vcmp-guests',
                     '!virtual-addresses',
@@ -17735,7 +22436,7 @@ def main():
         results = mm.exec_module()
         ansible_facts = dict()
 
-        for key, value in iteritems(results):
+        for key, value in results.items():
             key = 'ansible_net_%s' % key
             ansible_facts[key] = value
 

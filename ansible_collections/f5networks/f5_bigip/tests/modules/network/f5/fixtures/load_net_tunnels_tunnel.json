@@ -1,0 +1,27 @@
+{
+  "kind": "tm:net:tunnels:tunnel:tunnelcollectionstate",
+  "selfLink": "https://localhost/mgmt/tm/net/tunnels/tunnel?ver=16.1.3",
+  "items": [
+    {
+      "kind": "tm:net:tunnels:tunnel:tunnelstate",
+      "name": "my_tunnel",
+      "partition": "Common",
+      "fullPath": "/Common/my_tunnel",
+      "generation": 1,
+      "selfLink": "https://localhost/mgmt/tm/net/tunnels/tunnel/~Common~my_tunnel?ver=16.1.3",
+      "autoLasthop": "default",
+      "description": "GRE Tunnel",
+      "idleTimeout": 300,
+      "key": 0,
+      "localAddress": "10.0.0.1",
+      "mode": "bidirectional",
+      "mtu": 0,
+      "profile": "/Common/gre",
+      "remoteAddress": "10.0.0.2",
+      "secondaryAddress": "none",
+      "tos": "preserve",
+      "transparent": "disabled",
+      "usePmtu": "disabled"
+    }
+  ]
+}

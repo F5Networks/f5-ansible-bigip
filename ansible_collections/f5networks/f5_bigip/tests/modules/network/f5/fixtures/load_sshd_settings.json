@@ -1,0 +1,14 @@
+{
+    "kind": "tm:sys:sshd:sshdstate",
+    "selfLink": "https://localhost/mgmt/tm/sys/sshd?ver=16.1.3.3",
+    "allow": [
+        "ALL"
+    ],
+    "banner": "disabled",
+    "bannerText": "none",
+    "fipsCipherVersion": 0,
+    "inactivityTimeout": 0,
+    "include": "none",
+    "logLevel": "info",
+    "login": "enabled"
+}
